@@ -193,18 +193,24 @@ let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0
 let faceYaw=yaw,sprintAmt=0;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
 sprintIcon=document.getElementById('sprint');
-function joyMove(t){let r=joy.getBoundingClientRect();
-let dx=t.clientX-(r.left+59),dy=t.clientY-(r.top+59);
+function joyCenter(){let r=joy.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+function joyMove(t){let c=joyCenter();
+let dx=t.clientX-c.x,dy=t.clientY-c.y;
 let d=Math.min(46,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
 joyX=Math.cos(a)*d/46;joyY=Math.sin(a)*d/46;
 stick.style.left=36+Math.cos(a)*d+'px';stick.style.top=36+Math.sin(a)*d+'px'}
+function joyReset(){joyId=null;joyX=joyY=0;stick.style.left='36px';stick.style.top='36px'}
 addEventListener('touchstart',e=>{
 for(let t of e.changedTouches){
-if(t.clientX<innerWidth*.42&&t.clientY>innerHeight*.45&&joyId===null){
-joyId=t.identifier;
-joy.style.left=(t.clientX-59)+'px';joy.style.top=(t.clientY-59)+'px';joy.style.bottom='auto';
-joyMove(t);
-}else if(camId===null){camId=t.identifier;lx=t.clientX;ly=t.clientY}
+let c=joyCenter();
+let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<75;
+if(onJoy&&joyId===null){
+/* sirf gole par tap = joystick, jagah fix rahegi */
+joyId=t.identifier;joyMove(t);
+}else if(!onJoy&&camId===null&&t.clientX>innerWidth*.35){
+/* dusri ungli = camera, teesri ignore */
+camId=t.identifier;lx=t.clientX;ly=t.clientY;
+}
 }e.preventDefault()},{passive:false});
 addEventListener('touchmove',e=>{
 for(let t of e.changedTouches){
@@ -212,9 +218,11 @@ if(t.identifier===joyId)joyMove(t);
 else if(t.identifier===camId){yaw-=(t.clientX-lx)*.0055;
 pitch=Math.max(.04,Math.min(.9,pitch+(t.clientY-ly)*.0045));lx=t.clientX;ly=t.clientY}
 }e.preventDefault()},{passive:false});
-addEventListener('touchend',e=>{for(let t of e.changedTouches){
-if(t.identifier===joyId){joyId=null;joyX=joyY=0;stick.style.left='36px';stick.style.top='36px'}
-if(t.identifier===camId)camId=null}});
+function touchEnd(e){for(let t of e.changedTouches){
+if(t.identifier===joyId)joyReset();
+if(t.identifier===camId)camId=null}}
+addEventListener('touchend',touchEnd);
+addEventListener('touchcancel',touchEnd);
 function hit(x,z){let r=.55;
 for(let c of colliders){if(x+r>c.x1&&x-r<c.x2&&z+r>c.z1&&z-r<c.z2)return true}
 return false}
@@ -257,10 +265,8 @@ armR.rotation.x=-1.35*(1-sprintAmt)-pump;
 armR.rotation.z=-.15*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75;
 gun.position.y=1.78-sprintAmt*.28;
-/* RIGHT KANDHA CAMERA: upar wala shoulder camera ki jagah,
-   neeche wala 1.1 character ko left-right karta hai */
 let camDist=3.8;
-let shoulder=1.65;
+let shoulder=1.50;
 let srx=-Math.cos(yaw),srz=Math.sin(yaw);
 camera.position.set(
 player.position.x-Math.sin(yaw)*camDist*Math.cos(pitch)+srx*shoulder,
