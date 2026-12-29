@@ -228,7 +228,6 @@ sprintIcon.style.opacity=sprinting?1:.35;
 let speed=0;
 if(moving){
 let fwd=-joyY;
-/* CHAARO DISHA ME EK HI SPEED: bhagne wali */
 speed=10.8*mag;
 let fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
 let vx=(fx*fwd+rx*joyX),vz=(fz*fwd+rz*joyX);
@@ -241,7 +240,6 @@ if(!hit(player.position.x,nz))player.position.z=nz;
 walk+=dt*(5+speed*1.15)*(joyY>.45?-1:1);
 player.position.y=Math.abs(Math.sin(walk))*(.05+sprintAmt*.07);
 }else player.position.y*=.8;
-/* GARDAN: left karne par left, right karne par right, thoda sa */
 let turn=moving?-joyX*.48:0;
 let targetYaw=yaw+turn;
 let diff=((targetYaw-faceYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
@@ -258,11 +256,11 @@ armR.rotation.x=-1.35*(1-sprintAmt)-pump;
 armR.rotation.z=-.15*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75;
 gun.position.y=1.78-sprintAmt*.28;
-let targetFov=62+sprintAmt*8;
-if(Math.abs(camera.fov-targetFov)>.05){camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix()}
-camera.position.set(player.position.x-Math.sin(yaw)*5.4*Math.cos(pitch),
-2.15+Math.sin(pitch)*5.4,
-player.position.z-Math.cos(yaw)*5.4*Math.cos(pitch));
+/* CAMERA HAMESHA EK HI DOORI PAR: na door, na paas */
+let camDist=5.4;
+camera.position.set(player.position.x-Math.sin(yaw)*camDist*Math.cos(pitch),
+2.15+Math.sin(pitch)*camDist,
+player.position.z-Math.cos(yaw)*camDist*Math.cos(pitch));
 camera.lookAt(player.position.x+Math.sin(yaw)*3.2,1.85,player.position.z+Math.cos(yaw)*3.2);
 renderer.render(scene,camera)}
 animate();
