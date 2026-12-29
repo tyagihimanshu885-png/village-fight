@@ -23,6 +23,7 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 #ammo{position:absolute;right:10px;bottom:12px;background:#0008;padding:6px 14px;border-radius:4px;font-size:25px;font-weight:bold;text-align:right}
 #joy{position:absolute;left:22px;bottom:56px;width:118px;height:118px;border-radius:50%;background:#2229;border:2px solid #fff5;pointer-events:auto;touch-action:none}
 #stick{position:absolute;left:36px;top:36px;width:46px;height:46px;border-radius:50%;background:#888c;border:2px solid #ccc}
+#sprint{position:absolute;left:50%;top:-26px;transform:translateX(-50%);font-size:18px;opacity:.35}
 .btn{position:absolute;border-radius:50%;background:#2229;border:2px solid #fff5;display:flex;align-items:center;justify-content:center}
 #fire{right:26px;bottom:96px;width:86px;height:86px;font-size:42px;color:#ff3b30;border-color:#ff3b3088}
 #jump{right:14px;bottom:38px;width:46px;height:46px;font-size:22px}
@@ -44,7 +45,8 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 <div class="btn" id="pause">❚❚</div>
 <div id="score"><span style="color:#6db3ff">BLUE</span> <b>0</b> &nbsp;10:00&nbsp; <b>0</b> <span style="color:#ff7b6b">RED</span><br><small>TDM - WAREHOUSE</small></div>
 <div id="kill">You [AK-47] Enemy 🔫 💀<br><small>Enemy eliminated +100</small></div>
-<div id="cross">⌖</div><div id="joy"><div id="stick"></div></div>
+<div id="cross">⌖</div>
+<div id="joy"><div id="sprint">🏃</div><div id="stick"></div></div>
 <div class="btn" id="fire">◎</div><div class="btn" id="reload">✏️</div><div class="btn" id="jump">⬆</div>
 <div id="hp"><span style="color:#5f5">✚ 100</span> <span style="color:#5af">🛡 50</span> <i><b></b></i><br><small>HP</small></div>
 <div id="ammo">30 / 120<br><small style="font-size:12px">AUTO 🔫</small></div>
@@ -67,33 +69,28 @@ function init(){
 document.getElementById('menu').style.display='none';
 document.getElementById('hud').style.display='block';
 let mm=document.getElementById('mm').getContext('2d');
-mm.fillStyle='#6d7278';mm.fillRect(0,0,104,92);
-mm.fillStyle='#8b9096';mm.fillRect(8,8,88,76);
+mm.fillStyle='#6d7278';mm.fillRect(0,0,104,92);mm.fillStyle='#8b9096';mm.fillRect(8,8,88,76);
 mm.fillStyle='#2b4c7e';mm.fillRect(10,38,24,18);mm.fillStyle='#b03a2e';mm.fillRect(70,62,24,16);
 mm.fillStyle='#c08b4e';[[42,20],[58,44],[30,64],[72,24]].forEach(p=>mm.fillRect(p[0],p[1],11,11));
 mm.fillStyle='#fff';mm.beginPath();mm.moveTo(52,40);mm.lineTo(47,50);mm.lineTo(57,50);mm.fill();
 mm.fillStyle='#f44';mm.beginPath();mm.arc(24,20,3,0,7);mm.fill();
 mm.fillStyle='#fff';mm.font='bold 9px Arial';mm.fillText('A',12,16);mm.fillText('B',84,76);
-let scene=new THREE.Scene();
-scene.background=new THREE.Color(0x4f9fe0);
+let scene=new THREE.Scene();scene.background=new THREE.Color(0x4f9fe0);
 scene.fog=new THREE.Fog(0x9fc8ea,75,170);
 let camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,400);
 let renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-renderer.domElement.className='gl';
-document.body.appendChild(renderer.domElement);
+renderer.domElement.className='gl';document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xbfe0ff,0x8a7f6d,.75));
 let sun=new THREE.DirectionalLight(0xfff2dd,1.05);
-sun.position.set(40,60,25);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.position.set(40,60,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;
 scene.add(sun);
 let groundTex=tex(g=>{g.fillStyle='#9d968c';g.fillRect(0,0,256,256);
-for(let i=0;i<900;i++){g.fillStyle='rgba('+(90+Math.random()*70|0)+','+(85+Math.random()*60|0)+',75,.25)';g.fillRect(Math.random()*256,Math.random()*256,3,3)}
+for(let i=0;i<900;i++){g.fillStyle='rgba(100,95,80,.25)';g.fillRect(Math.random()*256,Math.random()*256,3,3)}
 g.strokeStyle='#7e786e';g.lineWidth=4;g.strokeRect(0,0,256,256)},14,11);
 let wallTex=tex(g=>{g.fillStyle='#b3aca1';g.fillRect(0,0,256,256);
 for(let i=0;i<500;i++){g.fillStyle='rgba(100,95,85,.18)';g.fillRect(Math.random()*256,Math.random()*256,4,4)}
@@ -112,33 +109,28 @@ g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x+16,0,10,256)}
 g.fillStyle='rgba(90,50,25,.35)';g.fillRect(0,224,256,32);
 g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=12;g.strokeRect(0,0,256,256)})}
 let contBlue=contTexFn('#274a78'),contRed=contTexFn('#a83a2c'),contGreen=contTexFn('#5f6e3c'),contGrey=contTexFn('#6e6a60');
-/* ===== TAKKAR WALI LIST: jo cheez zameen par hai, usse aar-paar nahi ===== */
 let colliders=[];
 function addCol(cx,cz,w,d){colliders.push({x1:cx-w/2,x2:cx+w/2,z1:cz-d/2,z2:cz+d/2})}
-function box(w,h,d,mat,x,y,z,p,ry){
+function box(w,h,d,mat,x,y,z,p){
 let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
 typeof mat==='number'?new THREE.MeshStandardMaterial({color:mat,roughness:.9}):
 new THREE.MeshStandardMaterial({map:mat,roughness:.9}));
-m.position.set(x,y,z);if(ry)m.rotation.y=ry;
-m.castShadow=true;m.receiveShadow=true;(p||scene).add(m);
-if(!p&&y-h/2<2.2)addCol(x,z,w,d);
-return m}
+m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(p||scene).add(m);
+if(!p&&y-h/2<2.2)addCol(x,z,w,d);return m}
 let ground=new THREE.Mesh(new THREE.PlaneGeometry(100,76),new THREE.MeshStandardMaterial({map:groundTex,roughness:1}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 box(100,7.5,1.2,wallTex,0,3.75,-38);box(100,7.5,1.2,wallTex,0,3.75,38);
 box(1.2,7.5,76,wallTex,-50,3.75,0);box(1.2,7.5,76,wallTex,50,3.75,0);
 function warehouse(x,z,ry){
 let b=new THREE.Group();b.position.set(x,0,z);b.rotation.y=ry;scene.add(b);
-box(34,1.2,13,0x8d867c,0,8.6,0,b);
-box(34,8,1,wallTex,0,4,-6,b);
+box(34,1.2,13,0x8d867c,0,8.6,0,b);box(34,8,1,wallTex,0,4,-6,b);
 box(1,8,13,wallTex,-16.5,4,0,b);box(1,8,13,wallTex,16.5,4,0,b);
 box(34,2.2,1,wallTex,0,6.9,6,b);
 [-16,-5.5,5.5,16].forEach(px=>box(1.4,5.8,1,0xb8b1a5,px,2.9,6,b));
 box(32,5.6,.4,0x2c2f33,0,2.8,-5.2,b);
 box(7,3.4,3.4,contBlue,-10,1.7,-2,b);box(3,3,3,crateA,8,1.5,-2,b);box(3,3,3,crateG,11.5,1.5,-2,b);
 let s=ry===0?1:-1;
-addCol(x,z-s*6,34,1);
-addCol(x-16.5,z,1,13);addCol(x+16.5,z,1,13);
+addCol(x,z-s*6,34,1);addCol(x-16.5,z,1,13);addCol(x+16.5,z,1,13);
 [-16,-5.5,5.5,16].forEach(px=>addCol(x+s*px,z+s*6,1.4,1));
 addCol(x-s*10,z-s*2,7,3.4);addCol(x+s*8,z-s*2,3,3);addCol(x+s*11.5,z-s*2,3,3);
 }
@@ -152,8 +144,7 @@ crates(s*16,10,[[0,0,crateY],[0,0,crateA,3.1,3.1],[-3.6,2.5,crateG],[3.6,2.5,cra
 crates(s*38,2,[[0,0,crateB],[0,3.4,crateG],[-3.4,1.7,crateA]]);
 }
 side(-1);side(1);
-box(13,3.7,3.7,contGrey,-2,1.85,-21);
-box(13,3.7,3.7,contGreen,2,1.85,22);
+box(13,3.7,3.7,contGrey,-2,1.85,-21);box(13,3.7,3.7,contGreen,2,1.85,22);
 crates(0,0,[[0,0,crateA],[-3.6,3,crateG],[3.6,-3,crateB]]);
 crates(-8,14,[[0,0,crateY],[3.4,0,crateG]]);
 crates(9,-14,[[0,0,crateG],[-3.4,0,crateA]]);
@@ -172,65 +163,108 @@ let faceTex=tex(g=>{g.fillStyle='#e8b88a';g.fillRect(0,0,256,256);
 g.fillStyle='#222';g.fillRect(58,104,34,20);g.fillRect(164,104,34,20);
 g.fillStyle='#8a5a3a';g.fillRect(112,150,32,12);g.fillRect(92,196,72,14)});
 let player=new THREE.Group();player.position.set(-34,0,0);scene.add(player);
-box(.8,1.05,.48,0x2b5ea8,0,1.42,0,player);
-box(.86,.72,.56,0x243447,0,1.5,0,player);
-box(.5,.3,.1,0x3d4c5c,0,1.62,.31,player);
-box(.84,.22,.52,0x1a2739,0,.92,0,player);
+let body=new THREE.Group();player.add(body);
+box(.8,1.05,.48,0x2b5ea8,0,1.42,0,body);
+box(.86,.72,.56,0x243447,0,1.5,0,body);
+box(.5,.3,.1,0x3d4c5c,0,1.62,.31,body);
+box(.84,.22,.52,0x1a2739,0,.92,0,body);
 let head=new THREE.Mesh(new THREE.BoxGeometry(.58,.58,.58),
 [0xe8b88a,0xe8b88a,0x333333,0xe8b88a,faceTex,0xe8b88a].map(m=>
 typeof m==='number'?new THREE.MeshStandardMaterial({color:m,roughness:.85}):
 new THREE.MeshStandardMaterial({map:m,roughness:.85})));
-head.position.y=2.28;head.castShadow=true;player.add(head);
-box(.64,.18,.64,0x22262b,0,2.64,0,player);
-box(.64,.08,.4,0x22262b,0,2.56,.48,player);
-let armL=box(.27,.9,.27,0x2b5ea8,-.42,1.62,.34,player);
-let armR=box(.27,.9,.27,0x2b5ea8,.46,1.6,.22,player);
-armL.rotation.x=-1.25;armL.rotation.z=.35;armR.rotation.x=-1.35;armR.rotation.z=-.15;
-box(.24,.24,.24,0xe8b88a,-.14,1.74,.72,player);
-box(.24,.24,.24,0xe8b88a,.34,1.68,.55,player);
-let legL=box(.34,1.02,.34,0x2e4a73,-.23,.51,0,player);
-let legR=box(.34,1.02,.34,0x2e4a73,.23,.51,0,player);
-box(.36,.2,.56,0x1c1c1c,-.23,.1,.1,player);box(.36,.2,.56,0x1c1c1c,.23,.1,.1,player);
-let gun=new THREE.Group();gun.position.set(.16,1.78,.55);player.add(gun);
+head.position.y=2.28;head.castShadow=true;body.add(head);
+box(.64,.18,.64,0x22262b,0,2.64,0,body);
+box(.64,.08,.4,0x22262b,0,2.56,.48,body);
+let armL=box(.27,.9,.27,0x2b5ea8,-.42,1.62,.34,body);
+let armR=box(.27,.9,.27,0x2b5ea8,.46,1.6,.22,body);
+box(.24,.24,.24,0xe8b88a,-.14,1.74,.72,body);
+box(.24,.24,.24,0xe8b88a,.34,1.68,.55,body);
+let legL=box(.34,1.02,.34,0x2e4a73,-.23,.51,0,body);
+let legR=box(.34,1.02,.34,0x2e4a73,.23,.51,0,body);
+box(.36,.2,.56,0x1c1c1c,-.23,.1,.1,body);box(.36,.2,.56,0x1c1c1c,.23,.1,.1,body);
+let gun=new THREE.Group();gun.position.set(.16,1.78,.55);body.add(gun);
 box(.13,.2,1.25,0x22252a,0,0,.25,gun);
 box(.09,.09,.5,0x111111,0,.03,1.05,gun);
 box(.11,.42,.2,0x8a5a30,0,-.3,.35,gun);
 box(.12,.26,.34,0x8a5a30,0,-.05,-.48,gun);
 box(.05,.22,.05,0x111111,0,.2,.75,gun);
 let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
-let joy=document.getElementById('joy'),stick=document.getElementById('stick');
-joy.addEventListener('touchstart',e=>{joyId=e.changedTouches[0].identifier;e.preventDefault()},{passive:false});
+let faceYaw=yaw,sprintAmt=0;
+let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
+sprintIcon=document.getElementById('sprint');
+function joyMove(t){let r=joy.getBoundingClientRect();
+let dx=t.clientX-(r.left+59),dy=t.clientY-(r.top+59);
+let d=Math.min(46,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
+joyX=Math.cos(a)*d/46;joyY=Math.sin(a)*d/46;
+stick.style.left=36+Math.cos(a)*d+'px';stick.style.top=36+Math.sin(a)*d+'px'}
+addEventListener('touchstart',e=>{
+for(let t of e.changedTouches){
+if(t.clientX<innerWidth*.42&&joyId===null){
+joyId=t.identifier;
+joy.style.left=(t.clientX-59)+'px';joy.style.top=(t.clientY-59)+'px';joy.style.bottom='auto';
+joyMove(t);
+}else if(camId===null){camId=t.identifier;lx=t.clientX;ly=t.clientY}
+}e.preventDefault()},{passive:false});
 addEventListener('touchmove',e=>{
 for(let t of e.changedTouches){
-if(t.identifier===joyId){let r=joy.getBoundingClientRect();let dx=t.clientX-(r.left+59),dy=t.clientY-(r.top+59);
-let d=Math.min(40,Math.hypot(dx,dy));let a=Math.atan2(dy,dx);
-joyX=Math.cos(a)*d/40;joyY=Math.sin(a)*d/40;
-stick.style.left=36+Math.cos(a)*d+'px';stick.style.top=36+Math.sin(a)*d+'px'}
-else if(t.clientX>innerWidth/2){if(camId===t.identifier){yaw-=(t.clientX-lx)*.006;
-pitch=Math.max(.04,Math.min(.9,pitch+(t.clientY-ly)*.005))}camId=t.identifier;lx=t.clientX;ly=t.clientY}
+if(t.identifier===joyId)joyMove(t);
+else if(t.identifier===camId){yaw-=(t.clientX-lx)*.0055;
+pitch=Math.max(.04,Math.min(.9,pitch+(t.clientY-ly)*.0045));lx=t.clientX;ly=t.clientY}
 }e.preventDefault()},{passive:false});
 addEventListener('touchend',e=>{for(let t of e.changedTouches){
 if(t.identifier===joyId){joyId=null;joyX=joyY=0;stick.style.left='36px';stick.style.top='36px'}
 if(t.identifier===camId)camId=null}});
-/* character ka ghera kisi dabbe ke andar ghusa kya */
 function hit(x,z){let r=.55;
 for(let c of colliders){if(x+r>c.x1&&x-r<c.x2&&z+r>c.z1&&z-r<c.z2)return true}
 return false}
+let clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);
+let dt=Math.min(clock.getDelta(),.05);
+let mag=Math.min(1,Math.hypot(joyX,joyY));
+let moving=mag>.14;
+/* BGMI DAUD: joystick poora upar = sprint */
+let sprinting=moving&&joyY<-.82&&Math.abs(joyX)<.55;
+sprintAmt+=((sprinting?1:0)-sprintAmt)*Math.min(1,dt*7);
+sprintIcon.style.opacity=sprinting?1:.35;
+let speed=0;
+if(moving){
+/* aage tez, side darmiyana, peeche dheere: BGMI jaisa */
+let fwd=-joyY;
+speed=(fwd>.2?6.2:fwd<-.2?4.2:5.4)*mag;
+speed+=sprintAmt*4.6;
 let fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
-let mx=(fx*-joyY+rx*joyX)*.16,mz=(fz*-joyY+rz*joyX)*.16;
-if(joyX||joyY){
-/* pehle ek disha, fir dusri: takraye to dusri disha me sarak jata hai */
+let vx=(fx*fwd+rx*joyX),vz=(fz*fwd+rz*joyX);
+let vl=Math.hypot(vx,vz)||1;
+let mx=vx/vl*speed*dt,mz=vz/vl*speed*dt;
 let nx=player.position.x+mx;
 if(!hit(nx,player.position.z))player.position.x=nx;
 let nz=player.position.z+mz;
 if(!hit(player.position.x,nz))player.position.z=nz;
-walk+=(joyY>.35?-.3:.3);
-player.position.y=Math.abs(Math.sin(walk))*.07;
-}else player.position.y=0;
-/* MUH HAMESHA SAMNE: camera jidhar, character ka face udhar */
-player.rotation.y=yaw;
-legL.rotation.x=-Math.sin(walk)*.75;legR.rotation.x=Math.sin(walk)*.75;
+walk+=dt*(5+speed*1.15)*(joyY>.45?-1:1);
+player.position.y=Math.abs(Math.sin(walk))*(.05+sprintAmt*.07);
+}else player.position.y*= .8;
+/* MUH: samne, left-right par THODA sa ghumta hai, peeche par bilkul samne */
+let turn=moving?joyX*.48*(1-sprintAmt*.7):0;
+let targetYaw=yaw+turn;
+let diff=((targetYaw-faceYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
+faceYaw+=diff*Math.min(1,dt*10);
+player.rotation.y=faceYaw;
+/* jhukav: daud me aage, side me halka sa */
+body.rotation.x=.04+sprintAmt*.17;
+body.rotation.z=moving?-joyX*.1:0;
+legL.rotation.x=-Math.sin(walk)*(.65+sprintAmt*.45);
+legR.rotation.x=Math.sin(walk)*(.65+sprintAmt*.45);
+/* haath: aam halat me banduk par, daud me pump aur banduk neeche */
+let pump=Math.sin(walk)*.85*sprintAmt;
+armL.rotation.x=-1.25*(1-sprintAmt)+pump;
+armL.rotation.z=.35*(1-sprintAmt)+.08;
+armR.rotation.x=-1.35*(1-sprintAmt)-pump;
+armR.rotation.z=-.15*(1-sprintAmt)-.08;
+gun.rotation.x=sprintAmt*.75;
+gun.position.y=1.78-sprintAmt*.28;
+/* daud me camera thoda khulta hai */
+let targetFov=62+sprintAmt*8;
+if(Math.abs(camera.fov-targetFov)>.05){camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*6);camera.updateProjectionMatrix()}
 camera.position.set(player.position.x-Math.sin(yaw)*5.4*Math.cos(pitch),
 2.15+Math.sin(pitch)*5.4,
 player.position.z-Math.cos(yaw)*5.4*Math.cos(pitch));
