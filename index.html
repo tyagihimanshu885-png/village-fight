@@ -7,21 +7,20 @@ body{overflow:hidden;background:#87ceeb;color:#fff}
 canvas{position:fixed;inset:0;z-index:0}
 #rotate{position:fixed;inset:0;background:#0b1220;z-index:99;display:none;align-items:center;justify-content:center;font-size:24px;text-align:center}
 @media(orientation:portrait){#rotate{display:flex}}
-#menu{position:fixed;inset:0;z-index:40;background:linear-gradient(#16283f,#0b1220);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
-#menu h1{font-size:42px;animation:zoom 1s}
-#menu span{color:#ffb300}
+#menu{position:fixed;inset:0;z-index:40;background:linear-gradient(#16283f,#0b1220);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}
+#menu h1{font-size:42px;animation:zoom 1s}#menu span{color:#ffb300}
 @keyframes zoom{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
-button{width:240px;padding:13px;font-size:19px;font-weight:bold;border:0;border-radius:12px;background:#ffb300}
+button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-radius:12px;background:#ffb300}
 .small{background:#243a55;color:#fff}
 #hud{position:fixed;inset:0;z-index:10;display:none;pointer-events:none}
-#score{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#0008;padding:7px 18px;border-radius:8px;font-weight:bold;text-align:center}
-#map{position:absolute;top:8px;left:8px;width:110px;height:85px;background:#0009;border:2px solid #fff6;border-radius:6px;padding:5px;font-size:11px}
-#hp{position:absolute;left:14px;bottom:14px;background:#0008;padding:8px 12px;border-radius:8px;font-weight:bold}
-#ammo{position:absolute;right:14px;bottom:14px;background:#0008;padding:8px 14px;border-radius:8px;font-size:26px;font-weight:bold;text-align:right}
-#joy{position:absolute;left:28px;bottom:75px;width:130px;height:130px;border-radius:50%;background:#0005;border:2px solid #fff7;pointer-events:auto;touch-action:none}
-#stick{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fff9}
-#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px}
-#load{color:#ffe082;font-weight:bold;height:22px}
+#score{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#0008;padding:6px 16px;border-radius:8px;font-weight:bold;text-align:center}
+#map{position:absolute;top:8px;left:8px;width:100px;height:78px;background:#0009;border:2px solid #fff6;border-radius:6px;padding:5px;font-size:11px}
+#hp{position:absolute;left:12px;bottom:12px;background:#0008;padding:7px 11px;border-radius:8px;font-weight:bold}
+#ammo{position:absolute;right:12px;bottom:12px;background:#0008;padding:7px 13px;border-radius:8px;font-size:24px;font-weight:bold;text-align:right}
+#joy{position:absolute;left:24px;bottom:68px;width:112px;height:112px;border-radius:50%;background:#0005;border:2px solid #fff7;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#fff9}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px}
+#load{color:#ffe082;font-weight:bold;height:20px}
 </style></head><body>
 <div id="rotate">📱 Phone ko tedha ghumao</div>
 <div id="menu"><h1>VILLAGE <span>FIGHT</span></h1><div id="load"></div>
@@ -36,7 +35,7 @@ button{width:240px;padding:13px;font-size:19px;font-weight:bold;border:0;border-
 <div id="score"><span style="color:#4da3ff">BLUE 0</span> 10:00 <span style="color:#ff5555">0 RED</span><br><small>TDM - WAREHOUSE</small></div>
 <div id="cross">+</div><div id="joy"><div id="stick"></div></div>
 <div id="hp">✚ 100 &nbsp; 🛡 50<br><small>HP</small></div>
-<div id="ammo">30 / 120<br><small style="font-size:13px">AUTO 🔫</small></div>
+<div id="ammo">30 / 120<br><small style="font-size:12px">AUTO 🔫</small></div>
 </div>
 <script>
 let started=false;
@@ -49,56 +48,90 @@ s.onload=function(){started=true;init()};
 s.onerror=function(){document.getElementById('load').innerText='Net slow hai, dobara Start dabao'};
 document.head.appendChild(s);
 }
+function tex(draw){let c=document.createElement('canvas');c.width=c.height=256;draw(c.getContext('2d'));let t=new THREE.CanvasTexture(c);return t}
 function init(){
 document.getElementById('menu').style.display='none';
 document.getElementById('hud').style.display='block';
-let scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
-let camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
-let renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);
+let scene=new THREE.Scene();scene.background=new THREE.Color(0x87bfe8);
+scene.fog=new THREE.Fog(0x87bfe8,60,140);
+let camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,300);
+let renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
 document.body.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xffffff,.8));
-let sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(30,50,20);scene.add(sun);
-function box(w,h,d,c,x,y,z,p){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);(p||scene).add(m);return m}
-box(90,.2,70,0xb8a88f,0,-.1,0);
-box(90,6,1,0x9aa0a3,0,3,-35);box(90,6,1,0x9aa0a3,0,3,35);box(1,6,70,0x9aa0a3,-45,3,0);box(1,6,70,0x9aa0a3,45,3,0);
+scene.add(new THREE.AmbientLight(0xffffff,.65));
+let sun=new THREE.DirectionalLight(0xffffff,.85);
+sun.position.set(35,55,25);sun.castShadow=true;
+sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;
+scene.add(sun);
+let groundTex=tex(g=>{g.fillStyle='#a9a49a';g.fillRect(0,0,256,256);g.strokeStyle='#8d887e';g.lineWidth=5;g.strokeRect(0,0,256,256);g.fillStyle='#00000018';for(let i=0;i<40;i++)g.fillRect(Math.random()*256,Math.random()*256,18,8)});
+groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.repeat.set(12,9);
+let crateTex=tex(g=>{g.fillStyle='#c08b4e';g.fillRect(0,0,256,256);g.strokeStyle='#7c5327';g.lineWidth=20;g.strokeRect(10,10,236,236);g.beginPath();g.moveTo(0,0);g.lineTo(256,256);g.moveTo(256,0);g.lineTo(0,256);g.stroke()});
+function contTex(col){return tex(g=>{g.fillStyle=col;g.fillRect(0,0,256,256);g.fillStyle='#00000033';for(let x=8;x<256;x+=32)g.fillRect(x,0,12,256);g.strokeStyle='#00000055';g.lineWidth=10;g.strokeRect(0,0,256,256)})}
+let blueTex=contTex('#2b4c7e'),redTex=contTex('#b03a2e'),greenTex=contTex('#6b7a3f');
+function box(w,h,d,mat,x,y,z,p,ry){
+let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof mat==='number'?new THREE.MeshLambertMaterial({color:mat}):new THREE.MeshLambertMaterial({map:mat}));
+m.position.set(x,y,z);if(ry)m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;(p||scene).add(m);return m}
+let ground=new THREE.Mesh(new THREE.PlaneGeometry(96,74),new THREE.MeshLambertMaterial({map:groundTex}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+box(96,7,1,0xa8a29a,0,3.5,-37);box(96,7,1,0xa8a29a,0,3.5,37);
+box(1,7,74,0xa8a29a,-48,3.5,0);box(1,7,74,0xa8a29a,48,3.5,0);
+function building(x,z,ry){
+let b=new THREE.Group();b.position.set(x,0,z);b.rotation.y=ry;scene.add(b);
+box(22,9,10,0xcac2b4,0,4.5,0,b);
+box(23,1,11,0x7d766a,0,9.5,0,b);
+box(6,6,.3,0x4a4f55,-6,3,5.1,b);box(6,6,.3,0x4a4f55,6,3,5.1,b);
+for(let i=-2;i<3;i++)box(2.4,1.8,.3,0x87b5cc,i*4,7.4,5.1,b);
+}
+building(-34,-30,0);building(34,-30,0);building(-34,30,Math.PI);building(34,30,Math.PI);
 function side(s){
-box(12,4,4,s<0?0x24406e:0xa52a22,s*28,2,-12);
-box(12,4,4,s<0?0xa52a22:0x24406e,s*28,2,14);
-box(3,3,3,0xb07a3f,s*16,1.5,-8);box(3,3,3,0xc98d4b,s*16,4.5,-8);
-box(3,2,3,0x8a8f3a,s*12,1,-5);box(3,2,3,0xb07a3f,s*19,1,-4);
-box(3,3,3,0xc98d4b,s*16,1.5,10);box(3,2,3,0x8a8f3a,s*12,1,13);
-box(8,5,10,0xb5b0a4,s*36,2.5,0);box(8,1,11,0x8f8a7d,s*36,5.5,0);
+box(15,3.6,3.6,s<0?blueTex:redTex,s*27,1.8,-13);
+box(15,3.6,3.6,s<0?redTex:blueTex,s*27,1.8,15);
+box(3.2,3.2,3.2,crateTex,s*15,1.6,-8);box(3.2,3.2,3.2,crateTex,s*15,4.8,-8);
+box(3.2,2,3.2,greenTex,s*11,1,-4.5);box(3,3,3,crateTex,s*19,1.5,-4);
+box(3.2,3.2,3.2,crateTex,s*15,1.6,10);box(3.2,2,3.2,greenTex,s*11,1,13.5);
+box(3,3,3,crateTex,s*20,1.5,9);
 }
 side(-1);side(1);
-box(4,2,4,0xb07a3f,0,1,0);box(3,3,3,0x8a8f3a,-6,1.5,6);box(3,3,3,0xc98d4b,6,1.5,-6);
-for(let i=0;i<5;i++)box(14,.5,7,0xffffff,-30+i*16,18,-15+i*4);
-[[-38,-28],[38,-28],[-38,28],[38,28]].forEach(p=>{box(.5,3,.5,0x6b4a2a,p[0],1.5,p[1]);box(3,3,3,0x4d8f3a,p[0],4.5,p[1])});
-let player=new THREE.Group();player.position.set(-30,0,0);scene.add(player);
-box(.75,1,.45,0x2456a6,0,1.35,0,player);
-box(.55,.55,.55,0xe8b88a,0,2.15,0,player);
-box(.6,.18,.6,0x222222,0,2.5,0,player);
-let armL=box(.28,.95,.28,0x2456a6,-.55,1.35,0,player);
-let armR=box(.28,.95,.28,0x2456a6,.55,1.35,0,player);
-let legL=box(.32,1,.32,0x1d3557,-.22,.5,0,player);
-let legR=box(.32,1,.32,0x1d3557,.22,.5,0,player);
-box(.18,.18,1.3,0x222222,0,1.75,.35,player);
-let yaw=Math.PI/2,pitch=.25,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
+box(4,2.2,4,crateTex,0,1.1,0);box(3.2,3.2,3.2,greenTex,-6,1.6,7);box(3.2,3.2,3.2,crateTex,6,1.6,-7);
+box(12,3.6,3.6,greenTex,0,1.8,-22);box(12,3.6,3.6,blueTex,0,1.8,23);
+for(let i=0;i<7;i++){let cl=new THREE.Group();cl.position.set(-45+i*15,24,-25+(i%3)*18);scene.add(cl);
+[0,4,-4].forEach(x=>{let sp=new THREE.Mesh(new THREE.SphereGeometry(3,12,10),new THREE.MeshLambertMaterial({color:0xffffff}));sp.position.x=x;sp.scale.y=.45;cl.add(sp)})}
+[[-42,-20],[42,-20],[-42,20],[42,20],[-8,-32],[10,32]].forEach(p=>{
+box(.5,3.4,.5,0x6b4a2a,p[0],1.7,p[1]);
+let leaf=new THREE.Mesh(new THREE.SphereGeometry(2.6,14,12),new THREE.MeshLambertMaterial({color:0x4d8f3a}));
+leaf.position.set(p[0],5.4,p[1]);leaf.castShadow=true;scene.add(leaf)});
+let player=new THREE.Group();player.position.set(-32,0,0);player.scale.set(1.15,1.15,1.15);scene.add(player);
+box(.78,1.05,.46,0x2456a6,0,1.38,0,player);
+box(.8,.25,.5,0x1d3557,0,1.05,0,player);
+box(.56,.56,.56,0xe8b88a,0,2.2,0,player);
+box(.62,.2,.62,0x222222,0,2.55,0,player);
+box(.62,.12,.35,0x222222,0,2.45,.45,player);
+let armL=box(.28,.95,.28,0x2456a6,-.56,1.38,0,player);
+let armR=box(.28,.95,.28,0x2456a6,.56,1.38,0,player);
+let legL=box(.33,1,.33,0x1d3557,-.23,.5,0,player);
+let legR=box(.33,1,.33,0x1d3557,.23,.5,0,player);
+box(.34,.18,.5,0x111111,-.23,.09,.08,player);box(.34,.18,.5,0x111111,.23,.09,.08,player);
+box(.16,.22,1.35,0x222222,.18,1.72,.45,player);
+let yaw=Math.PI/2,pitch=.18,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick');
 joy.addEventListener('touchstart',e=>{joyId=e.changedTouches[0].identifier;e.preventDefault()},{passive:false});
 addEventListener('touchmove',e=>{
 for(let t of e.changedTouches){
-if(t.identifier===joyId){let r=joy.getBoundingClientRect();let dx=t.clientX-(r.left+65),dy=t.clientY-(r.top+65);let d=Math.min(45,Math.hypot(dx,dy));let a=Math.atan2(dy,dx);joyX=Math.cos(a)*d/45;joyY=Math.sin(a)*d/45;stick.style.left=40+Math.cos(a)*d+'px';stick.style.top=40+Math.sin(a)*d+'px'}
-else if(t.clientX>innerWidth/2){if(camId===t.identifier){yaw-=(t.clientX-lx)*.006;pitch=Math.max(.05,Math.min(1,pitch+(t.clientY-ly)*.005))}camId=t.identifier;lx=t.clientX;ly=t.clientY}
+if(t.identifier===joyId){let r=joy.getBoundingClientRect();let dx=t.clientX-(r.left+56),dy=t.clientY-(r.top+56);let d=Math.min(38,Math.hypot(dx,dy));let a=Math.atan2(dy,dx);joyX=Math.cos(a)*d/38;joyY=Math.sin(a)*d/38;stick.style.left=34+Math.cos(a)*d+'px';stick.style.top=34+Math.sin(a)*d+'px'}
+else if(t.clientX>innerWidth/2){if(camId===t.identifier){yaw-=(t.clientX-lx)*.006;pitch=Math.max(.05,Math.min(.9,pitch+(t.clientY-ly)*.005))}camId=t.identifier;lx=t.clientX;ly=t.clientY}
 }e.preventDefault()},{passive:false});
-addEventListener('touchend',e=>{for(let t of e.changedTouches){if(t.identifier===joyId){joyId=null;joyX=joyY=0;stick.style.left='40px';stick.style.top='40px'}if(t.identifier===camId)camId=null}});
+addEventListener('touchend',e=>{for(let t of e.changedTouches){if(t.identifier===joyId){joyId=null;joyX=joyY=0;stick.style.left='34px';stick.style.top='34px'}if(t.identifier===camId)camId=null}});
 function animate(){requestAnimationFrame(animate);
-let mx=(Math.sin(yaw)*-joyY+Math.cos(yaw)*joyX)*.14;
-let mz=(Math.cos(yaw)*-joyY-Math.sin(yaw)*joyX)*.14;
-if(joyX||joyY){player.position.x=Math.max(-43,Math.min(43,player.position.x+mx));player.position.z=Math.max(-33,Math.min(33,player.position.z+mz));player.rotation.y=Math.atan2(mx,mz);walk+=.25}
+/* joystick jis aur, character udhar: aage = camera ki disha, right = camera ke right */
+let fx=Math.sin(yaw),fz=Math.cos(yaw);
+let rx=-Math.cos(yaw),rz=Math.sin(yaw);
+let mx=(fx*-joyY+rx*joyX)*.15;
+let mz=(fz*-joyY+rz*joyX)*.15;
+if(joyX||joyY){player.position.x=Math.max(-46,Math.min(46,player.position.x+mx));player.position.z=Math.max(-35,Math.min(35,player.position.z+mz));player.rotation.y=Math.atan2(mx,mz);walk+=.28}
 armL.rotation.x=Math.sin(walk)*.7;armR.rotation.x=-Math.sin(walk)*.7;
 legL.rotation.x=-Math.sin(walk)*.7;legR.rotation.x=Math.sin(walk)*.7;
-camera.position.set(player.position.x-Math.sin(yaw)*8*Math.cos(pitch),2+Math.sin(pitch)*8,player.position.z-Math.cos(yaw)*8*Math.cos(pitch));
-camera.lookAt(player.position.x,2,player.position.z);
+camera.position.set(player.position.x-Math.sin(yaw)*5.6*Math.cos(pitch),2.1+Math.sin(pitch)*5.6,player.position.z-Math.cos(yaw)*5.6*Math.cos(pitch));
+camera.lookAt(player.position.x+Math.sin(yaw)*3,1.9,player.position.z+Math.cos(yaw)*3);
 renderer.render(scene,camera)}
 animate();
 }
