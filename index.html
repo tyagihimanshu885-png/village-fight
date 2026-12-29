@@ -257,17 +257,18 @@ armR.rotation.x=-1.35*(1-sprintAmt)-pump;
 armR.rotation.z=-.15*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75;
 gun.position.y=1.78-sprintAmt*.28;
-/* RIGHT KANDHA CAMERA, character halka right aur paas */
+/* RIGHT KANDHA CAMERA: upar wala shoulder camera ki jagah,
+   neeche wala 1.1 character ko left-right karta hai */
 let camDist=3.8;
-let shoulder=1.40;
+let shoulder=1.65;
 let srx=-Math.cos(yaw),srz=Math.sin(yaw);
 camera.position.set(
 player.position.x-Math.sin(yaw)*camDist*Math.cos(pitch)+srx*shoulder,
 1.9+Math.sin(pitch)*camDist,
 player.position.z-Math.cos(yaw)*camDist*Math.cos(pitch)+srz*shoulder);
 camera.lookAt(
-player.position.x+Math.sin(yaw)*3.2+srx*shoulder,2.3,
-player.position.z+Math.cos(yaw)*3.2+srz*shoulder);
+player.position.x+Math.sin(yaw)*3.2+srx*1.1,2.3,
+player.position.z+Math.cos(yaw)*3.2+srz*1.1);
 renderer.render(scene,camera)}
 animate();
 }
