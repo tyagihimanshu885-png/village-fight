@@ -31,8 +31,19 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 #crouch{right:74px;bottom:86px;width:52px;height:52px;font-size:24px}
 #crouch.on{background:#ffb300aa;border-color:#ffb300}
 #reload{right:142px;bottom:118px;width:76px;height:76px;font-size:40px}
+#scopeBtn{right:150px;bottom:208px;width:64px;height:64px;font-size:15px;font-weight:bold;flex-direction:column;line-height:1.1}
+#scopeBtn.on{background:#ffb300aa;border-color:#ffb300;color:#111}
 #pause{left:14px;top:110px;width:46px;height:46px;font-weight:bold}
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;color:#fff;text-shadow:0 0 3px #000}
+#scopeView{position:fixed;inset:0;z-index:5;display:none;pointer-events:none;
+background:radial-gradient(circle at center,transparent 0 34vmin,#000 35vmin)}
+#scopeView:before,#scopeView:after{content:"";position:absolute;background:#111}
+#scopeView:before{left:50%;top:0;width:2px;height:100%;transform:translateX(-50%)}
+#scopeView:after{top:50%;left:0;height:2px;width:100%;transform:translateY(-50%)}
+#scopeRing{position:absolute;left:50%;top:50%;width:68vmin;height:68vmin;transform:translate(-50%,-50%);
+border:6px solid #111;border-radius:50%}
+#scopeTag{position:absolute;left:50%;top:calc(50% + 36vmin);transform:translateX(-50%);
+color:#fff;font-weight:bold;text-shadow:0 0 4px #000}
 #load{color:#ffe082;font-weight:bold;height:20px}
 </style></head><body>
 <div id="rotate">📱 Phone ko tedha ghumao</div>
@@ -43,12 +54,14 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button></div>
+<div id="scopeView"><div id="scopeRing"></div><div id="scopeTag">2X</div></div>
 <div id="hud">
 <div id="mini"><canvas id="mm" width="118" height="104"></canvas><br>WAREHOUSE</div>
 <div class="btn" id="pause">❚❚</div>
 <div id="score"><span style="color:#6db3ff">BLUE</span> <b>3</b> &nbsp;03:47&nbsp; <b>2</b> <span style="color:#ff7b6b">RED</span><br><small>TDM - WAREHOUSE</small></div>
 <div id="cross">⌖</div>
 <div id="joy"><div id="sprint">🏃</div><div id="stick"></div></div>
+<div class="btn" id="scopeBtn"><span style="font-size:24px">🔭</span>2X</div>
 <div class="btn" id="fire">◎</div><div class="btn" id="reload">🖊️</div>
 <div class="btn" id="crouch">🧎</div><div class="btn" id="jump">⬆</div>
 <div id="hp"><span style="color:#5f5">✚ 100</span> <span style="color:#5af">🛡 50</span> <i><b></b></i><br><small>HP</small></div>
@@ -269,13 +282,21 @@ let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0
 let faceYaw=yaw,sprintAmt=0,bob=0;
 let jumpY=0,vy=0,grounded=true;
 let crouched=false,crouchAmt=0;
+let scoped=false,scopeAmt=0;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
 sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('jump'),
-crouchBtn=document.getElementById('crouch');
+crouchBtn=document.getElementById('crouch'),scopeBtn=document.getElementById('scopeBtn'),
+scopeView=document.getElementById('scopeView'),cross=document.getElementById('cross');
 function joyCenter(){let r=joy.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
 function onBtn(t,el,pad){let r=el.getBoundingClientRect();
 return Math.hypot(t.clientX-(r.left+r.width/2),t.clientY-(r.top+r.height/2))<r.width/2+pad}
 function setCrouch(v){crouched=v;crouchBtn.classList.toggle('on',crouched)}
+function setScope(v){
+scoped=v;
+scopeBtn.classList.toggle('on',scoped);
+scopeView.style.display=scoped?'block':'none';
+cross.style.display=scoped?'none':'block';
+}
 function doJump(){
 if(!grounded)return;
 if(crouched)setCrouch(false);
@@ -293,7 +314,8 @@ addEventListener('touchstart',e=>{
 for(let t of e.changedTouches){
 let c=joyCenter();
 let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<82;
-if(onBtn(t,jumpBtn,12)){doJump();
+if(onBtn(t,scopeBtn,12)){setScope(!scoped);
+}else if(onBtn(t,jumpBtn,12)){doJump();
 }else if(onBtn(t,crouchBtn,12)){if(grounded)setCrouch(!crouched);
 }else if(onJoy&&joyId===null){joyId=t.identifier;joyMove(t);
 }else if(!onJoy&&camId===null&&t.clientX>innerWidth*.35){
@@ -303,8 +325,12 @@ camId=t.identifier;lx=t.clientX;ly=t.clientY;
 addEventListener('touchmove',e=>{
 for(let t of e.changedTouches){
 if(t.identifier===joyId)joyMove(t);
-else if(t.identifier===camId){yaw-=(t.clientX-lx)*.0055;
-pitch=Math.max(.04,Math.min(.9,pitch+(t.clientY-ly)*.0045));lx=t.clientX;ly=t.clientY}
+else if(t.identifier===camId){
+/* scope me camera bhi dheera, nishana na bhaage */
+let sens=scoped?.0019:.0055;
+yaw-=(t.clientX-lx)*sens;
+pitch=Math.max(-.35,Math.min(.9,pitch+(t.clientY-ly)*sens*.82));
+lx=t.clientX;ly=t.clientY}
 }e.preventDefault()},{passive:false});
 function touchEnd(e){for(let t of e.changedTouches){
 if(t.identifier===joyId)joyReset();
@@ -320,13 +346,16 @@ let dt=Math.min(clock.getDelta(),.05);
 let mag=Math.min(1,Math.hypot(joyX,joyY));
 let moving=mag>.14;
 crouchAmt+=((crouched?1:0)-crouchAmt)*Math.min(1,dt*10);
-let sprinting=moving&&mag>.82&&!crouched;
+scopeAmt+=((scoped?1:0)-scopeAmt)*Math.min(1,dt*9);
+let sprinting=moving&&mag>.82&&!crouched&&!scoped;
 sprintAmt+=((sprinting?1:0)-sprintAmt)*Math.min(1,dt*7);
 sprintIcon.style.opacity=sprinting?1:.35;
 let speed=0;
 if(moving){
 let fwd=-joyY;
 speed=(crouched?5.4:10.8)*mag;
+/* SCOPE ME SIRF 20% MOVEMENT */
+if(scoped)speed*=.2;
 let fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
 let vx=(fx*fwd+rx*joyX),vz=(fz*fwd+rz*joyX);
 let vl=Math.hypot(vx,vz)||1;
@@ -336,7 +365,7 @@ if(!hit(nx,player.position.z))player.position.x=nx;
 let nz=player.position.z+mz;
 if(!hit(player.position.x,nz))player.position.z=nz;
 walk+=dt*(5+speed*1.15)*(joyY>.45?-1:1);
-bob=Math.abs(Math.sin(walk))*(.05+sprintAmt*.07)*(1-crouchAmt*.6);
+bob=Math.abs(Math.sin(walk))*(.05+sprintAmt*.07)*(1-crouchAmt*.6)*(1-scopeAmt*.7);
 }else bob*=.8;
 if(!grounded){
 vy-=28*dt;jumpY+=vy*dt;
@@ -344,13 +373,13 @@ if(jumpY<=0){jumpY=0;vy=0;grounded=true}
 }
 player.position.y=jumpY+bob;
 body.scale.set(.88,.88-crouchAmt*.28,.88);
-let turn=moving?-joyX*.48:0;
+let turn=moving?-joyX*.48*(1-scopeAmt):0;
 let targetYaw=yaw+turn;
 let diff=((targetYaw-faceYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
 faceYaw+=diff*Math.min(1,dt*10);
 player.rotation.y=faceYaw;
 body.rotation.x=.04+sprintAmt*.17+crouchAmt*.22+(!grounded?-.08:0);
-body.rotation.z=moving?joyX*.1:0;
+body.rotation.z=moving?joyX*.1*(1-scopeAmt):0;
 if(!grounded){legL.rotation.x=-.65;legR.rotation.x=.45;
 }else if(crouchAmt>.5&&!moving){legL.rotation.x=-1.15;legR.rotation.x=.75;
 }else{
@@ -364,8 +393,14 @@ armR.rotation.x=-1.45*(1-sprintAmt)-pump;
 armR.rotation.z=-.2*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75;
 gun.position.y=1.84-sprintAmt*.3;
-let camDist=3.8;
-let shoulder=1.65;
+/* 2X ZOOM: nazar ka ghaira aadha */
+let targetFov=scoped?31:62;
+if(Math.abs(camera.fov-targetFov)>.05){
+camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*10);
+camera.updateProjectionMatrix();
+}
+let camDist=3.8-scopeAmt*1.5;
+let shoulder=1.65-scopeAmt*.75;
 let srx=-Math.cos(yaw),srz=Math.sin(yaw);
 let camLift=jumpY*.55-crouchAmt*.45;
 camera.position.set(
@@ -373,8 +408,8 @@ player.position.x-Math.sin(yaw)*camDist*Math.cos(pitch)+srx*shoulder,
 1.9+Math.sin(pitch)*camDist+camLift,
 player.position.z-Math.cos(yaw)*camDist*Math.cos(pitch)+srz*shoulder);
 camera.lookAt(
-player.position.x+Math.sin(yaw)*3.2+srx*1.1,2.3+camLift,
-player.position.z+Math.cos(yaw)*3.2+srz*1.1);
+player.position.x+Math.sin(yaw)*3.2+srx*(1.1-scopeAmt*.2),2.3+camLift,
+player.position.z+Math.cos(yaw)*3.2+srz*(1.1-scopeAmt*.2));
 renderer.render(scene,camera)}
 animate();
 }
