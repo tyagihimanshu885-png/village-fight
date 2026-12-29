@@ -94,8 +94,7 @@ sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;s
 scene.add(sun);
 let groundTex=tex(g=>{g.fillStyle='#9d968c';g.fillRect(0,0,256,256);
 for(let i=0;i<900;i++){g.fillStyle='rgba('+(90+Math.random()*70|0)+','+(85+Math.random()*60|0)+',75,.25)';g.fillRect(Math.random()*256,Math.random()*256,3,3)}
-g.strokeStyle='#7e786e';g.lineWidth=4;g.strokeRect(0,0,256,256);
-g.strokeStyle='rgba(0,0,0,.12)';g.beginPath();g.moveTo(0,128);g.lineTo(256,128);g.stroke()},14,11);
+g.strokeStyle='#7e786e';g.lineWidth=4;g.strokeRect(0,0,256,256)},14,11);
 let wallTex=tex(g=>{g.fillStyle='#b3aca1';g.fillRect(0,0,256,256);
 for(let i=0;i<500;i++){g.fillStyle='rgba(100,95,85,.18)';g.fillRect(Math.random()*256,Math.random()*256,4,4)}
 g.strokeStyle='#8f887d';g.lineWidth=5;g.strokeRect(0,0,128,256);g.strokeRect(128,0,128,256);
@@ -113,12 +112,17 @@ g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x+16,0,10,256)}
 g.fillStyle='rgba(90,50,25,.35)';g.fillRect(0,224,256,32);
 g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=12;g.strokeRect(0,0,256,256)})}
 let contBlue=contTexFn('#274a78'),contRed=contTexFn('#a83a2c'),contGreen=contTexFn('#5f6e3c'),contGrey=contTexFn('#6e6a60');
+/* ===== TAKKAR WALI LIST: jo cheez zameen par hai, usse aar-paar nahi ===== */
+let colliders=[];
+function addCol(cx,cz,w,d){colliders.push({x1:cx-w/2,x2:cx+w/2,z1:cz-d/2,z2:cz+d/2})}
 function box(w,h,d,mat,x,y,z,p,ry){
 let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
 typeof mat==='number'?new THREE.MeshStandardMaterial({color:mat,roughness:.9}):
 new THREE.MeshStandardMaterial({map:mat,roughness:.9}));
 m.position.set(x,y,z);if(ry)m.rotation.y=ry;
-m.castShadow=true;m.receiveShadow=true;(p||scene).add(m);return m}
+m.castShadow=true;m.receiveShadow=true;(p||scene).add(m);
+if(!p&&y-h/2<2.2)addCol(x,z,w,d);
+return m}
 let ground=new THREE.Mesh(new THREE.PlaneGeometry(100,76),new THREE.MeshStandardMaterial({map:groundTex,roughness:1}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 box(100,7.5,1.2,wallTex,0,3.75,-38);box(100,7.5,1.2,wallTex,0,3.75,38);
@@ -132,6 +136,11 @@ box(34,2.2,1,wallTex,0,6.9,6,b);
 [-16,-5.5,5.5,16].forEach(px=>box(1.4,5.8,1,0xb8b1a5,px,2.9,6,b));
 box(32,5.6,.4,0x2c2f33,0,2.8,-5.2,b);
 box(7,3.4,3.4,contBlue,-10,1.7,-2,b);box(3,3,3,crateA,8,1.5,-2,b);box(3,3,3,crateG,11.5,1.5,-2,b);
+let s=ry===0?1:-1;
+addCol(x,z-s*6,34,1);
+addCol(x-16.5,z,1,13);addCol(x+16.5,z,1,13);
+[-16,-5.5,5.5,16].forEach(px=>addCol(x+s*px,z+s*6,1.4,1));
+addCol(x-s*10,z-s*2,7,3.4);addCol(x+s*8,z-s*2,3,3);addCol(x+s*11.5,z-s*2,3,3);
 }
 warehouse(24,-31,0);warehouse(-24,31,Math.PI);
 function crates(x,z,list){list.forEach(c=>box(c[3]||3.1,c[3]||3.1,c[3]||3.1,c[2],x+c[0],(c[3]||3.1)/2+(c[4]||0),z+c[1]))}
@@ -148,9 +157,9 @@ box(13,3.7,3.7,contGreen,2,1.85,22);
 crates(0,0,[[0,0,crateA],[-3.6,3,crateG],[3.6,-3,crateB]]);
 crates(-8,14,[[0,0,crateY],[3.4,0,crateG]]);
 crates(9,-14,[[0,0,crateG],[-3.4,0,crateA]]);
-[[-34,10,4.5],[30,-6,4],[-12,-26,3.4],[14,27,3.6]].forEach(b=>{
+[[-34,10],[30,-6],[-12,-26],[14,27]].forEach(b=>{
 let bar=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,1.7,14),new THREE.MeshStandardMaterial({color:0x7a4a26,roughness:.8}));
-bar.position.set(b[0],.85,b[1]);bar.castShadow=true;scene.add(bar)});
+bar.position.set(b[0],.85,b[1]);bar.castShadow=true;scene.add(bar);addCol(b[0],b[1],1.3,1.3)});
 [[-30,-18,20],[5,-30,26],[34,8,18],[-16,24,22],[22,30,15],[-42,2,14]].forEach(c=>{
 let cl=box(c[2],.9,c[2]*.42,0xffffff,c[0],25,c[1]);cl.castShadow=false;
 let cl2=box(c[2]*.55,.9,c[2]*.34,0xffffff,c[0]+c[2]*.28,24.2,c[1]+2);cl2.castShadow=false});
@@ -203,13 +212,24 @@ pitch=Math.max(.04,Math.min(.9,pitch+(t.clientY-ly)*.005))}camId=t.identifier;lx
 addEventListener('touchend',e=>{for(let t of e.changedTouches){
 if(t.identifier===joyId){joyId=null;joyX=joyY=0;stick.style.left='36px';stick.style.top='36px'}
 if(t.identifier===camId)camId=null}});
+/* character ka ghera kisi dabbe ke andar ghusa kya */
+function hit(x,z){let r=.55;
+for(let c of colliders){if(x+r>c.x1&&x-r<c.x2&&z+r>c.z1&&z-r<c.z2)return true}
+return false}
 function animate(){requestAnimationFrame(animate);
 let fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
 let mx=(fx*-joyY+rx*joyX)*.16,mz=(fz*-joyY+rz*joyX)*.16;
-if(joyX||joyY){player.position.x=Math.max(-48,Math.min(48,player.position.x+mx));
-player.position.z=Math.max(-36,Math.min(36,player.position.z+mz));
-player.rotation.y=Math.atan2(mx,mz);walk+=.3;player.position.y=Math.abs(Math.sin(walk))*.07}
-else player.position.y=0;
+if(joyX||joyY){
+/* pehle ek disha, fir dusri: takraye to dusri disha me sarak jata hai */
+let nx=player.position.x+mx;
+if(!hit(nx,player.position.z))player.position.x=nx;
+let nz=player.position.z+mz;
+if(!hit(player.position.x,nz))player.position.z=nz;
+walk+=(joyY>.35?-.3:.3);
+player.position.y=Math.abs(Math.sin(walk))*.07;
+}else player.position.y=0;
+/* MUH HAMESHA SAMNE: camera jidhar, character ka face udhar */
+player.rotation.y=yaw;
 legL.rotation.x=-Math.sin(walk)*.75;legR.rotation.x=Math.sin(walk)*.75;
 camera.position.set(player.position.x-Math.sin(yaw)*5.4*Math.cos(pitch),
 2.15+Math.sin(pitch)*5.4,
