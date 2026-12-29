@@ -164,6 +164,7 @@ g.fillStyle='#222';g.fillRect(58,104,34,20);g.fillRect(164,104,34,20);
 g.fillStyle='#8a5a3a';g.fillRect(112,150,32,12);g.fillRect(92,196,72,14)});
 let player=new THREE.Group();player.position.set(-34,0,0);scene.add(player);
 let body=new THREE.Group();player.add(body);
+body.scale.set(.85,.85,.85);
 box(.8,1.05,.48,0x2b5ea8,0,1.42,0,body);
 box(.86,.72,.56,0x243447,0,1.5,0,body);
 box(.5,.3,.1,0x3d4c5c,0,1.62,.31,body);
@@ -256,7 +257,7 @@ armR.rotation.x=-1.35*(1-sprintAmt)-pump;
 armR.rotation.z=-.15*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75;
 gun.position.y=1.78-sprintAmt*.28;
-/* RIGHT KANDHA CAMERA, crosshair beech me fix */
+/* RIGHT KANDHA CAMERA, sir crosshair se neeche */
 let camDist=4.3;
 let shoulder=1.9;
 let srx=-Math.cos(yaw),srz=Math.sin(yaw);
@@ -265,7 +266,7 @@ player.position.x-Math.sin(yaw)*camDist*Math.cos(pitch)+srx*shoulder,
 1.9+Math.sin(pitch)*camDist,
 player.position.z-Math.cos(yaw)*camDist*Math.cos(pitch)+srz*shoulder);
 camera.lookAt(
-player.position.x+Math.sin(yaw)*3.2+srx*shoulder,2.05,
+player.position.x+Math.sin(yaw)*3.2+srx*shoulder,2.3,
 player.position.z+Math.cos(yaw)*3.2+srz*shoulder);
 renderer.render(scene,camera)}
 animate();
