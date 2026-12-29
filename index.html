@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>VILLAGE FIGHT</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0b1220;color:#fff;overflow:hidden;height:100vh}
+#splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#1e3a5f,#0b1220);z-index:9;animation:fade 1s 2.6s forwards}
+#splash h1{font-size:52px;letter-spacing:3px;text-align:center;animation:zoom 1.2s ease}
+#splash h1 span{color:#ffb300}
+#splash p{margin-top:10px;color:#cfe3ff;animation:zoom 1.6s ease}
+@keyframes zoom{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fade{to{opacity:0;visibility:hidden}}
+#menu{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(#16283f,#0b1220);padding:20px}
+#menu h1{font-size:42px;letter-spacing:2px;text-align:center}
+#menu h1 span{color:#ffb300}
+button{width:260px;padding:16px;font-size:20px;font-weight:bold;border:0;border-radius:12px;background:#ffb300;color:#111;box-shadow:0 4px 0 #a87300}
+button:active{transform:translateY(3px);box-shadow:none}
+.small{background:#243a55;color:#fff;box-shadow:0 4px 0 #122033}
+#msg{height:24px;color:#ffe082;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="splash"><h1>VILLAGE<br><span>FIGHT</span></h1><p>TDM • LAN • QR JOIN</p></div>
+<div id="menu">
+<h1>VILLAGE <span>FIGHT</span></h1>
+<div id="msg"></div>
+<button onclick="go('Start - khaali warehouse map agle step me aayega')">▶ START</button>
+<button onclick="go('With Bots agle step me aayega')">🤖 WITH BOTS</button>
+<button onclick="go('Create Room agle step me aayega')">🏠 CREATE ROOM</button>
+<button onclick="go('Join QR scan agle step me aayega')">📷 JOIN</button>
+<button class="small" onclick="go('Controls agle step me aayega')">🎮 CONTROLS</button>
+<button class="small" onclick="go('Character agle step me aayega')">🧍 CHARACTER</button>
+</div>
+<script>
+function go(t){document.getElementById('msg').innerText=t}
+</script>
+</body>
+</html>
