@@ -256,12 +256,17 @@ armR.rotation.x=-1.35*(1-sprintAmt)-pump;
 armR.rotation.z=-.15*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75;
 gun.position.y=1.78-sprintAmt*.28;
-/* CAMERA HAMESHA EK HI DOORI PAR: na door, na paas */
+/* RIGHT KANDHA CAMERA: camera right side sarka, character crosshair ke left-neeche */
 let camDist=5.4;
-camera.position.set(player.position.x-Math.sin(yaw)*camDist*Math.cos(pitch),
+let shoulder=1.25;
+let srx=-Math.cos(yaw),srz=Math.sin(yaw);
+camera.position.set(
+player.position.x-Math.sin(yaw)*camDist*Math.cos(pitch)+srx*shoulder,
 2.15+Math.sin(pitch)*camDist,
-player.position.z-Math.cos(yaw)*camDist*Math.cos(pitch));
-camera.lookAt(player.position.x+Math.sin(yaw)*3.2,1.85,player.position.z+Math.cos(yaw)*3.2);
+player.position.z-Math.cos(yaw)*camDist*Math.cos(pitch)+srz*shoulder);
+camera.lookAt(
+player.position.x+Math.sin(yaw)*3.2+srx*shoulder,1.85,
+player.position.z+Math.cos(yaw)*3.2+srz*shoulder);
 renderer.render(scene,camera)}
 animate();
 }
