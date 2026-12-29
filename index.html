@@ -33,6 +33,8 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 #reload{right:142px;bottom:118px;width:76px;height:76px;font-size:40px}
 #scopeBtn{right:150px;bottom:208px;width:64px;height:64px;font-size:15px;font-weight:bold;flex-direction:column;line-height:1.1}
 #scopeBtn.on{background:#ffb300aa;border-color:#ffb300;color:#111}
+#eyeBtn{left:182px;bottom:196px;width:64px;height:64px;font-size:34px}
+#eyeBtn.on{background:#ffb300aa;border-color:#ffb300}
 #pause{left:14px;top:110px;width:46px;height:46px;font-weight:bold}
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;color:#fff;text-shadow:0 0 3px #000}
 #scopeBody{position:fixed;inset:0;z-index:6;display:none;pointer-events:none}
@@ -65,6 +67,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <div id="score"><span style="color:#6db3ff">BLUE</span> <b>3</b> &nbsp;03:47&nbsp; <b>2</b> <span style="color:#ff7b6b">RED</span><br><small>TDM - WAREHOUSE</small></div>
 <div id="cross">⌖</div>
 <div id="joy"><div id="sprint">🏃</div><div id="stick"></div></div>
+<div class="btn" id="eyeBtn">👁️</div>
 <div class="btn" id="scopeBtn"><span style="font-size:24px">🔭</span>2X</div>
 <div class="btn" id="fire">◎</div><div class="btn" id="reload">🖊️</div>
 <div class="btn" id="crouch">🧎</div><div class="btn" id="jump">⬆</div>
@@ -112,7 +115,6 @@ let scene=new THREE.Scene();scene.background=new THREE.Color(0x4f9fe0);
 scene.fog=new THREE.Fog(0x9fc8ea,80,180);
 let camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,300);
 let scopeCam=new THREE.PerspectiveCamera(21,1,.1,300);
-/* scope ke andar wali tasveer chhoti, 768 se 512 */
 let scopeRT=new THREE.WebGLRenderTarget(512,512);
 let hudScene=new THREE.Scene();
 let hudCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
@@ -136,11 +138,9 @@ fragmentShader:[
 hudScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),scopeMat));
 let renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
-/* screen ki safai seemit, yahi sabse bada ilaaj hai */
 let pixelRatio=Math.min(devicePixelRatio,1.35);
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
-/* parchhai har frame nahi, hum bolenge tab banegi */
 renderer.shadowMap.autoUpdate=false;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
@@ -153,7 +153,6 @@ renderer.setSize(innerWidth,innerHeight);
 scene.add(new THREE.HemisphereLight(0xbfe0ff,0x8a7f6d,.62));
 let sun=new THREE.DirectionalLight(0xfff2dd,1.05);
 sun.position.set(40,60,25);sun.castShadow=true;
-/* parchhai 2048 se 1024 */
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;
 scene.add(sun);
@@ -186,7 +185,6 @@ g.fillStyle='#59624f';for(let x=26;x<225;x+=52)g.fillRect(x,152,38,70);
 g.strokeStyle='#262c23';g.lineWidth=8;g.strokeRect(0,0,256,256)});
 let colliders=[];
 function addCol(cx,cz,w,d){colliders.push({x1:cx-w/2,x2:cx+w/2,z1:cz-d/2,z2:cz+d/2})}
-/* ek jaisi cheez baar baar nayi mat banao, purani reuse karo */
 let matCache=new Map(),geoCache=new Map();
 function getMat(mat){
 if(!matCache.has(mat))matCache.set(mat,
@@ -317,12 +315,13 @@ g.fillStyle='#ff2a1e';g.fillText('Enemy',128,110);
 g.fillRect(48,132,160,12)});
 let label=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex,transparent:true}));
 label.scale.set(3.4,3.4,1);label.position.set(10,3.7,-4);scene.add(label);
-/* jo hilta nahi, uska hisaab har frame mat lagao */
 scene.children.forEach(function(child){
 if(child===player)return;
 child.traverse(function(o){o.updateMatrix();o.matrixAutoUpdate=false});
 });
 let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
+/* eye button: sirf nazar ghumegi, character nahi */
+let eyeId=null,ex=0,ey=0,freeYaw=0,freePitch=0;
 let faceYaw=yaw,sprintAmt=0,bob=0;
 let jumpY=0,vy=0,grounded=true;
 let crouched=false,crouchAmt=0;
@@ -330,6 +329,7 @@ let scoped=false,scopeAmt=0;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
 sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('jump'),
 crouchBtn=document.getElementById('crouch'),scopeBtn=document.getElementById('scopeBtn'),
+eyeBtn=document.getElementById('eyeBtn'),
 scopeBody=document.getElementById('scopeBody'),cross=document.getElementById('cross');
 function joyCenter(){let r=joy.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
 function onBtn(t,el,pad){let r=el.getBoundingClientRect();
@@ -341,6 +341,7 @@ scopeBtn.classList.toggle('on',scoped);
 scopeBody.style.display=scoped?'block':'none';
 cross.style.display=scoped?'none':'block';
 body.visible=!scoped;
+if(scoped){freeYaw=0;freePitch=0}
 }
 function doJump(){
 if(!grounded)return;
@@ -359,7 +360,10 @@ addEventListener('touchstart',e=>{
 for(let t of e.changedTouches){
 let c=joyCenter();
 let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<82;
-if(onBtn(t,scopeBtn,12)){setScope(!scoped);
+if(onBtn(t,eyeBtn,14)&&eyeId===null&&!scoped){
+eyeId=t.identifier;ex=t.clientX;ey=t.clientY;
+eyeBtn.classList.add('on');
+}else if(onBtn(t,scopeBtn,12)){setScope(!scoped);
 }else if(onBtn(t,jumpBtn,12)){doJump();
 }else if(onBtn(t,crouchBtn,12)){if(grounded)setCrouch(!crouched);
 }else if(onJoy&&joyId===null){joyId=t.identifier;joyMove(t);
@@ -369,7 +373,12 @@ camId=t.identifier;lx=t.clientX;ly=t.clientY;
 }e.preventDefault()},{passive:false});
 addEventListener('touchmove',e=>{
 for(let t of e.changedTouches){
-if(t.identifier===joyId)joyMove(t);
+if(t.identifier===eyeId){
+freeYaw-=(t.clientX-ex)*.007;
+freePitch=Math.max(-.45,Math.min(.55,freePitch+(t.clientY-ey)*.005));
+ex=t.clientX;ey=t.clientY;
+}
+else if(t.identifier===joyId)joyMove(t);
 else if(t.identifier===camId){
 let sens=scoped?.0013:.0055;
 yaw-=(t.clientX-lx)*sens;
@@ -378,7 +387,8 @@ lx=t.clientX;ly=t.clientY}
 }e.preventDefault()},{passive:false});
 function touchEnd(e){for(let t of e.changedTouches){
 if(t.identifier===joyId)joyReset();
-if(t.identifier===camId)camId=null}}
+if(t.identifier===camId)camId=null;
+if(t.identifier===eyeId){eyeId=null;eyeBtn.classList.remove('on')}}}
 addEventListener('touchend',touchEnd);
 addEventListener('touchcancel',touchEnd);
 function hit(x,z){let r=.55;
@@ -389,7 +399,6 @@ let frame=0,timeSum=0,timeCount=0;
 function animate(){requestAnimationFrame(animate);
 let dt=Math.min(clock.getDelta(),.05);
 frame++;
-/* game khud halka ho jayega agar phone slow pada */
 timeSum+=dt;timeCount++;
 if(timeCount>=90){
 let avg=timeSum/timeCount;
@@ -399,8 +408,12 @@ pixelRatio=Math.max(1,pixelRatio-.15);
 renderer.setPixelRatio(pixelRatio);
 }
 }
-/* parchhai har dusre frame me */
 if(frame%2===0)renderer.shadowMap.needsUpdate=true;
+/* eye chhoda to nazar wapas peeche */
+if(eyeId===null){
+freeYaw+=(0-freeYaw)*Math.min(1,dt*12);
+freePitch+=(0-freePitch)*Math.min(1,dt*12);
+}
 let mag=Math.min(1,Math.hypot(joyX,joyY));
 let moving=mag>.14;
 crouchAmt+=((crouched?1:0)-crouchAmt)*Math.min(1,dt*10);
@@ -413,6 +426,7 @@ if(moving){
 let fwd=-joyY;
 speed=(crouched?5.4:10.8)*mag;
 if(scoped)speed*=.2;
+/* chalna asli disha me, eye wali nazar se alag */
 let fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
 let vx=(fx*fwd+rx*joyX),vz=(fz*fwd+rz*joyX);
 let vl=Math.hypot(vx,vz)||1;
@@ -450,17 +464,20 @@ armR.rotation.x=-1.45*(1-sprintAmt)-pump;
 armR.rotation.z=-.2*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75;
 gun.position.y=1.84-sprintAmt*.3;
+/* camera eye wali disha me, character apni disha me */
+let camYaw=yaw+freeYaw;
+let camPitch=Math.max(-.3,Math.min(1,pitch+freePitch));
 let camDist=3.8-scopeAmt*1.9;
 let shoulder=1.65-scopeAmt*1.1;
-let srx=-Math.cos(yaw),srz=Math.sin(yaw);
+let srx=-Math.cos(camYaw),srz=Math.sin(camYaw);
 let camLift=jumpY*.55-crouchAmt*.45;
 camera.position.set(
-player.position.x-Math.sin(yaw)*camDist*Math.cos(pitch)+srx*shoulder,
-1.9+Math.sin(pitch)*camDist+camLift,
-player.position.z-Math.cos(yaw)*camDist*Math.cos(pitch)+srz*shoulder);
+player.position.x-Math.sin(camYaw)*camDist*Math.cos(camPitch)+srx*shoulder,
+1.9+Math.sin(camPitch)*camDist+camLift,
+player.position.z-Math.cos(camYaw)*camDist*Math.cos(camPitch)+srz*shoulder);
 camera.lookAt(
-player.position.x+Math.sin(yaw)*3.2+srx*(1.1-scopeAmt*.55),2.3+camLift,
-player.position.z+Math.cos(yaw)*3.2+srz*(1.1-scopeAmt*.55));
+player.position.x+Math.sin(camYaw)*3.2+srx*(1.1-scopeAmt*.55),2.3+camLift,
+player.position.z+Math.cos(camYaw)*3.2+srz*(1.1-scopeAmt*.55));
 if(scoped){
 scopeCam.position.copy(camera.position);
 scopeCam.quaternion.copy(camera.quaternion);
