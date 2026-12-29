@@ -16,9 +16,11 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 #score{position:absolute;top:0;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#1d4e89cc,#111c,#8e2f26cc);padding:5px 26px;font-weight:bold;text-align:center;border-radius:0 0 8px 8px}
 #score b{font-size:19px}
 #mini{position:absolute;top:6px;right:6px;background:#111d;padding:4px;border-radius:4px;font-size:10px;text-align:center}
-#kill{position:absolute;right:150px;bottom:14px;background:#000a;padding:7px 12px;border-radius:4px;font-size:14px}
-#hp{position:absolute;left:8px;top:42%;background:#0008;padding:10px 5px;border-radius:4px;font-weight:bold;writing-mode:vertical-rl}
-#ammo{position:absolute;right:8px;bottom:10px;background:#222c;padding:6px 16px;border-radius:4px;font-size:30px;font-weight:bold;text-align:right}
+#kill{position:absolute;right:8px;bottom:92px;background:#000a;padding:7px 12px;border-radius:4px;font-size:14px}
+#hp{position:absolute;left:26%;bottom:12px;background:#0008;padding:7px 12px;border-radius:4px;font-weight:bold}
+#hp i{display:inline-block;width:90px;height:9px;background:#333;vertical-align:middle;border-radius:3px;overflow:hidden}
+#hp i b{display:block;width:100%;height:100%;background:#ddd}
+#ammo{position:absolute;right:196px;bottom:12px;background:#222c;padding:6px 16px;border-radius:4px;font-size:28px;font-weight:bold;text-align:right}
 #joy{position:absolute;left:34px;bottom:44px;width:132px;height:132px;border-radius:50%;background:#4a3b2c66;border:2px solid #fff4;pointer-events:auto;touch-action:none}
 #stick{position:absolute;left:42px;top:42px;width:48px;height:48px;border-radius:50%;background:#8889;border:2px solid #ccc9}
 #sprint{position:absolute;left:50%;top:-26px;transform:translateX(-50%);font-size:18px;opacity:.35}
@@ -49,7 +51,7 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 <div id="joy"><div id="sprint">🏃</div><div id="stick"></div></div>
 <div class="btn" id="fire">◎</div><div class="btn" id="reload">🖊️</div>
 <div class="btn" id="crouch">🧎</div><div class="btn" id="jump">⬆</div>
-<div id="hp"><span style="color:#5f5">✚ 100</span> <span style="color:#5af">🛡 50</span></div>
+<div id="hp"><span style="color:#5f5">✚ 100</span> <span style="color:#5af">🛡 50</span> <i><b></b></i><br><small>HP</small></div>
 <div id="kill">You [AK-47] Enemy 💀<br><small>Enemy eliminated +100</small></div>
 <div id="ammo">30 / 120<br><small style="font-size:12px">AUTO 🔫</small></div>
 </div>
@@ -187,24 +189,19 @@ leaf.position.set(p[0]+l[0],l[1],p[1]+l[2]);leaf.castShadow=true;scene.add(leaf)
 let faceTex=tex(g=>{g.fillStyle='#c98d5f';g.fillRect(0,0,256,256);
 g.fillStyle='#1c1c1c';g.fillRect(58,104,34,20);g.fillRect(164,104,34,20);
 g.fillStyle='#7a4a2a';g.fillRect(112,150,32,12);g.fillRect(92,196,72,14)});
-/* ===== SIPAHI: photo dekh ke copy ===== */
 function makeSoldier(shirt){
 let g=new THREE.Group();let parts={};
 let skin=0xc98d5f,olive=0x3f4a3a,dark=0x2b332a;
-/* patla shareer */
 box(.72,1.02,.44,shirt,0,1.44,0,g);
 box(.78,.92,.56,vestTex,0,1.5,0,g);
-/* peeche ki pattiyan aur beech wala pouch */
 box(.62,.1,.07,dark,0,1.78,-.31,g);
 box(.62,.1,.07,dark,0,1.58,-.31,g);
 box(.36,.44,.14,0x59624f,0,1.42,-.34,g);
 box(.28,.1,.06,dark,0,1.52,-.42,g);
-/* bhoori belt aur side pouch */
 box(.78,.16,.5,0x5d4630,0,.92,0,g);
 box(.18,.12,.06,0x8a8f7a,0,.92,.27,g);
 box(.3,.42,.34,0x7a7d5e,-.5,.72,-.08,g);
 box(.3,.12,.34,0x5c6450,-.5,.96,-.08,g);
-/* gardan aur chhota sir */
 let neck=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.24,10),
 new THREE.MeshStandardMaterial({color:skin,roughness:.85}));
 neck.position.y=2.02;neck.castShadow=true;g.add(neck);
@@ -213,7 +210,6 @@ let head=new THREE.Mesh(new THREE.BoxGeometry(.5,.52,.5),
 typeof m==='number'?new THREE.MeshStandardMaterial({color:m,roughness:.85}):
 new THREE.MeshStandardMaterial({map:m,roughness:.85})));
 head.position.y=2.3;head.castShadow=true;g.add(head);
-/* gehri hari topi, side-peeche dhaki, kaali patti */
 let helmet=new THREE.Mesh(new THREE.SphereGeometry(.4,14,10,0,Math.PI*2,0,Math.PI*.58),
 new THREE.MeshStandardMaterial({color:olive,roughness:.9,flatShading:true}));
 helmet.position.y=2.44;helmet.scale.set(1,.85,1.1);helmet.castShadow=true;g.add(helmet);
@@ -224,25 +220,21 @@ box(.56,.46,.12,olive,0,2.28,-.3,g);
 let brim=new THREE.Mesh(new THREE.CylinderGeometry(.44,.46,.07,14),
 new THREE.MeshStandardMaterial({color:0x36402f,roughness:.9}));
 brim.position.y=2.47;brim.castShadow=true;g.add(brim);
-/* kandhe ke gole */
 [-.44,.44].forEach(x=>{
 let sh=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),
 new THREE.MeshStandardMaterial({color:shirt,roughness:.9,flatShading:true}));
 sh.position.set(x,1.86,0);sh.castShadow=true;g.add(sh)});
-/* hari aasteen wali baahen, banduk ki taraf mudi */
 parts.armL=box(.25,.88,.25,shirt,-.46,1.58,.28,g);
 parts.armR=box(.25,.88,.25,shirt,.48,1.58,.16,g);
 box(.26,.3,.26,0x59624f,.5,1.72,.02,g);
 box(.21,.21,.21,skin,-.1,1.78,.72,g);
 box(.21,.21,.21,skin,.34,1.72,.5,g);
-/* patli camo taangein, kaale boot */
 parts.legL=box(.31,1.02,.31,camoTex,-.21,.51,0,g);
 parts.legR=box(.31,1.02,.31,camoTex,.21,.51,0,g);
 box(.33,.2,.3,0x3e4736,-.21,.62,.03,g);
 box(.33,.2,.3,0x3e4736,.21,.62,.03,g);
 box(.34,.24,.56,0x24221e,-.21,.12,.1,g);
 box(.34,.24,.56,0x24221e,.21,.12,.1,g);
-/* banduk kandhe ki unchai par, right side saaf dikhe */
 let gun=new THREE.Group();gun.position.set(.26,1.84,.48);gun.rotation.y=-.06;g.add(gun);
 box(.13,.2,1.35,0x1f2226,0,0,.3,gun);
 box(.09,.09,.55,0x111111,0,.03,1.2,gun);
