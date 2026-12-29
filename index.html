@@ -57,7 +57,19 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 </div>
 <script>
 let started=false;
+function goFull(){
+/* Chrome se full screen ki permission maango */
+try{
+let el=document.documentElement;
+let p=el.requestFullscreen?el.requestFullscreen():
+(el.webkitRequestFullscreen?el.webkitRequestFullscreen():null);
+if(p&&p.catch)p.catch(function(){});
+if(screen.orientation&&screen.orientation.lock)
+screen.orientation.lock('landscape').catch(function(){});
+}catch(e){}
+}
 function startGame(){
+goFull();
 if(started)return;
 document.getElementById('load').innerText='Map load ho raha hai, ruko...';
 let s=document.createElement('script');
@@ -88,6 +100,12 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 renderer.domElement.className='gl';document.body.appendChild(renderer.domElement);
+/* full screen ho ya phone ghume, game naye size me set ho jaye */
+addEventListener('resize',function(){
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
 scene.add(new THREE.HemisphereLight(0xbfe0ff,0x8a7f6d,.75));
 let sun=new THREE.DirectionalLight(0xfff2dd,1.05);
 sun.position.set(40,60,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
