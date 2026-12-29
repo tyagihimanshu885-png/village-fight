@@ -199,7 +199,7 @@ joyX=Math.cos(a)*d/46;joyY=Math.sin(a)*d/46;
 stick.style.left=36+Math.cos(a)*d+'px';stick.style.top=36+Math.sin(a)*d+'px'}
 addEventListener('touchstart',e=>{
 for(let t of e.changedTouches){
-if(t.clientX<innerWidth*.42&&joyId===null){
+if(t.clientX<innerWidth*.42&&t.clientY>innerHeight*.45&&joyId===null){
 joyId=t.identifier;
 joy.style.left=(t.clientX-59)+'px';joy.style.top=(t.clientY-59)+'px';joy.style.bottom='auto';
 joyMove(t);
@@ -256,16 +256,16 @@ armR.rotation.x=-1.35*(1-sprintAmt)-pump;
 armR.rotation.z=-.15*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75;
 gun.position.y=1.78-sprintAmt*.28;
-/* RIGHT KANDHA CAMERA: camera right side sarka, character crosshair ke left-neeche */
-let camDist=5.4;
-let shoulder=1.25;
+/* RIGHT KANDHA CAMERA, crosshair beech me fix */
+let camDist=4.3;
+let shoulder=1.9;
 let srx=-Math.cos(yaw),srz=Math.sin(yaw);
 camera.position.set(
 player.position.x-Math.sin(yaw)*camDist*Math.cos(pitch)+srx*shoulder,
-2.15+Math.sin(pitch)*camDist,
+1.9+Math.sin(pitch)*camDist,
 player.position.z-Math.cos(yaw)*camDist*Math.cos(pitch)+srz*shoulder);
 camera.lookAt(
-player.position.x+Math.sin(yaw)*3.2+srx*shoulder,1.85,
+player.position.x+Math.sin(yaw)*3.2+srx*shoulder,2.05,
 player.position.z+Math.cos(yaw)*3.2+srz*shoulder);
 renderer.render(scene,camera)}
 animate();
