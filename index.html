@@ -25,9 +25,10 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 #stick{position:absolute;left:36px;top:36px;width:46px;height:46px;border-radius:50%;background:#888c;border:2px solid #ccc}
 #sprint{position:absolute;left:50%;top:-26px;transform:translateX(-50%);font-size:18px;opacity:.35}
 .btn{position:absolute;border-radius:50%;background:#2229;border:2px solid #fff5;display:flex;align-items:center;justify-content:center}
-#fire{right:26px;bottom:96px;width:86px;height:86px;font-size:42px;color:#ff3b30;border-color:#ff3b3088}
-#jump{right:14px;bottom:38px;width:46px;height:46px;font-size:22px}
-#reload{right:122px;bottom:70px;width:58px;height:58px;font-size:26px;transform:rotate(40deg)}
+#fire{right:26px;bottom:120px;width:86px;height:86px;font-size:42px;color:#ff3b30;border-color:#ff3b3088}
+#jump{right:18px;bottom:34px;width:64px;height:64px;font-size:30px}
+#jump.on{background:#ffb300aa;transform:scale(.92)}
+#reload{right:130px;bottom:86px;width:58px;height:58px;font-size:26px;transform:rotate(40deg)}
 #pause{left:138px;top:10px;width:38px;height:38px;font-weight:bold}
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;text-shadow:0 0 3px #000}
 #load{color:#ffe082;font-weight:bold;height:20px}
@@ -190,10 +191,19 @@ box(.11,.42,.2,0x8a5a30,0,-.3,.35,gun);
 box(.12,.26,.34,0x8a5a30,0,-.05,-.48,gun);
 box(.05,.22,.05,0x111111,0,.2,.75,gun);
 let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
-let faceYaw=yaw,sprintAmt=0;
+let faceYaw=yaw,sprintAmt=0,bob=0;
+let jumpY=0,vy=0,grounded=true;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
-sprintIcon=document.getElementById('sprint');
+sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('jump');
 function joyCenter(){let r=joy.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+function onBtn(t,el,pad){let r=el.getBoundingClientRect();
+return Math.hypot(t.clientX-(r.left+r.width/2),t.clientY-(r.top+r.height/2))<r.width/2+pad}
+function doJump(){
+if(!grounded)return;
+grounded=false;vy=9.5;
+jumpBtn.classList.add('on');
+setTimeout(()=>jumpBtn.classList.remove('on'),180);
+}
 function joyMove(t){let c=joyCenter();
 let dx=t.clientX-c.x,dy=t.clientY-c.y;
 let d=Math.min(46,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
@@ -204,11 +214,12 @@ addEventListener('touchstart',e=>{
 for(let t of e.changedTouches){
 let c=joyCenter();
 let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<75;
-if(onJoy&&joyId===null){
-/* sirf gole par tap = joystick, jagah fix rahegi */
+if(onBtn(t,jumpBtn,14)){
+/* jump wali ungli sirf jump ki, camera nahi ghumayegi */
+doJump();
+}else if(onJoy&&joyId===null){
 joyId=t.identifier;joyMove(t);
 }else if(!onJoy&&camId===null&&t.clientX>innerWidth*.35){
-/* dusri ungli = camera, teesri ignore */
 camId=t.identifier;lx=t.clientX;ly=t.clientY;
 }
 }e.preventDefault()},{passive:false});
@@ -247,17 +258,29 @@ if(!hit(nx,player.position.z))player.position.x=nx;
 let nz=player.position.z+mz;
 if(!hit(player.position.x,nz))player.position.z=nz;
 walk+=dt*(5+speed*1.15)*(joyY>.45?-1:1);
-player.position.y=Math.abs(Math.sin(walk))*(.05+sprintAmt*.07);
-}else player.position.y*=.8;
+bob=Math.abs(Math.sin(walk))*(.05+sprintAmt*.07);
+}else bob*=.8;
+/* JUMP: upar zor, fir gravity neeche kheechti hai */
+if(!grounded){
+vy-=28*dt;
+jumpY+=vy*dt;
+if(jumpY<=0){jumpY=0;vy=0;grounded=true}
+}
+player.position.y=jumpY+bob;
 let turn=moving?-joyX*.48:0;
 let targetYaw=yaw+turn;
 let diff=((targetYaw-faceYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
 faceYaw+=diff*Math.min(1,dt*10);
 player.rotation.y=faceYaw;
-body.rotation.x=.04+sprintAmt*.17;
+body.rotation.x=.04+sprintAmt*.17+(!grounded?-.08:0);
 body.rotation.z=moving?joyX*.1:0;
+if(!grounded){
+/* hawa me taangein sikudi hui */
+legL.rotation.x=-.65;legR.rotation.x=.45;
+}else{
 legL.rotation.x=-Math.sin(walk)*(.65+sprintAmt*.45);
 legR.rotation.x=Math.sin(walk)*(.65+sprintAmt*.45);
+}
 let pump=Math.sin(walk)*.85*sprintAmt;
 armL.rotation.x=-1.25*(1-sprintAmt)+pump;
 armL.rotation.z=.35*(1-sprintAmt)+.08;
@@ -266,14 +289,14 @@ armR.rotation.z=-.15*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75;
 gun.position.y=1.78-sprintAmt*.28;
 let camDist=3.8;
-let shoulder=1.50;
+let shoulder=1.65;
 let srx=-Math.cos(yaw),srz=Math.sin(yaw);
 camera.position.set(
 player.position.x-Math.sin(yaw)*camDist*Math.cos(pitch)+srx*shoulder,
-1.9+Math.sin(pitch)*camDist,
+1.9+Math.sin(pitch)*camDist+jumpY*.55,
 player.position.z-Math.cos(yaw)*camDist*Math.cos(pitch)+srz*shoulder);
 camera.lookAt(
-player.position.x+Math.sin(yaw)*3.2+srx*1.1,2.3,
+player.position.x+Math.sin(yaw)*3.2+srx*1.1,2.3+jumpY*.55,
 player.position.z+Math.cos(yaw)*3.2+srz*1.1);
 renderer.render(scene,camera)}
 animate();
