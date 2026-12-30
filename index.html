@@ -77,7 +77,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
 <div id="load"></div>
-<div style="color:#ffb300;font-weight:bold">V38</div></div>
+<div style="color:#ffb300;font-weight:bold">V39</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -87,7 +87,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <div id="score"><span style="color:#6db3ff">BLUE</span> <b id="blueScore">0</b> &nbsp;03:47&nbsp; <b id="redScore">0</b> <span style="color:#ff7b6b">RED</span><br><small>TDM - WAREHOUSE</small></div>
 <div id="cross">⌖</div>
 <div id="joy"><div id="sprint">🏃</div><div id="stick"></div></div>
-<div class="btn" id="nadeBtn">💣<small id="nadeCount">x5</small></div>
+<div class="btn" id="nadeBtn">💣<small id="nadeCount">x∞</small></div>
 <div class="btn" id="eyeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M2 12c3-5 6.5-7.5 10-7.5S19 7 22 12c-3 5-6.5 7.5-10 7.5S5 17 2 12z"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="none"/></svg></div>
 <div class="btn" id="scopeBtn"><span style="font-size:24px">🔭</span>2X</div>
 <div class="btn" id="peekL">◀<small>PEAK</small></div>
@@ -96,7 +96,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <div class="btn" id="crouch">🧎</div><div class="btn" id="jump">⬆</div>
 <div id="hp"><span style="color:#5f5">✚ <span id="hpText">100</span></span> <span style="color:#5af">🛡 50</span> <i><b id="hpBar"></b></i><br><small>HP</small></div>
 <div id="kill">Enemy saamne hai<br><small>Fire dabao 🔫</small></div>
-<div id="ammo"><span id="ammoText">30 / 120</span><br><small style="font-size:12px">AUTO 🔫</small></div>
+<div id="ammo"><span id="ammoText">∞ / ∞</span><br><small style="font-size:12px">AUTO 🔫</small></div>
 <div id="layoutBar"><span id="selName">Button chuno</span>
 <span>Size</span><input id="sizeRange" type="range" min="55" max="170" value="100">
 <button id="layoutSave">💾 SAVE</button>
@@ -404,7 +404,7 @@ let fireId=null,fireX=0,fireY=0,ammo=30,reserve=120,reloading=false;
 let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
 let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0,redScore=0;
 let playerHP=100,playerDead=false,playerRespawnAt=0,healTimer=0;
-let nadeEquipped=false,nadeCount=5,grenades=[];
+let nadeEquipped=false,grenades=[];
 let audioCtx=null,lastStepSign=1,nextNadeTick=0;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
 sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('jump'),
@@ -478,7 +478,7 @@ selEl.style.width=selEl.dataset.base*r+'px';
 selEl.style.height=selEl.dataset.baseH*r+'px';
 if(selEl===joy)joyReset();
 });
-function showAmmo(){ammoText.innerText=ammo+' / '+reserve}
+function showAmmo(){ammoText.innerText='∞ / ∞'}
 function showHP(){hpText.innerText=Math.max(0,playerHP);hpBar.style.width=Math.max(0,playerHP)+'%'}
 function setNadeEquip(v){
 nadeEquipped=v;
@@ -574,13 +574,12 @@ burst(.5,'lowpass',700,60,.8,.05);
 burst(1.1,'lowpass',350,40,.4,.18);
 }
 function doReload(){
-if(reloading||ammo===30||reserve<=0||nadeEquipped)return;
+if(reloading||nadeEquipped)return;
 reloading=true;reloadBtn.classList.add('on');
 reloadSound();
 killFeed.innerHTML='Reload ho raha hai...<br><small>Ruko</small>';
 setTimeout(function(){
-let need=Math.min(30-ammo,reserve);
-ammo+=need;reserve-=need;reloading=false;
+reloading=false;
 reloadBtn.classList.remove('on');showAmmo();
 killFeed.innerHTML='Banduk taiyaar 🔫<br><small>Fire dabao</small>';
 },1500);
@@ -634,8 +633,6 @@ return best;
 }
 function shoot(){
 if(reloading||playerDead||eyeId!==null||nadeEquipped)return;
-if(ammo<=0){doReload();return}
-ammo--;showAmmo();
 gunSound();
 flash.visible=true;flashUntil=gameTime+.05;
 recoil=Math.min(.09,recoil+.035);
@@ -677,7 +674,6 @@ pos[0]=muzzle.x;pos[1]=muzzle.y;pos[2]=muzzle.z;
 pos[3]=end.x;pos[4]=end.y;pos[5]=end.z;
 tracerGeo.attributes.position.needsUpdate=true;
 tracer.material.opacity=.95;tracerUntil=gameTime+.07;
-if(ammo===0)doReload();
 }
 function nadeStart(){
 let elev=.1-pitch*.58;
@@ -717,10 +713,7 @@ p.add(v.clone().multiplyScalar(.08));
 trajGeo.attributes.position.needsUpdate=true;
 }
 function throwNade(){
-if(nadeCount<=0||playerDead){
-killFeed.innerHTML='Grenade khatam 💣<br><small>Mar ke wapas aao to milenge</small>';
-return}
-nadeCount--;nadeCountEl.innerText='x'+nadeCount;
+if(playerDead)return;
 throwSound();
 let s=nadeStart();
 let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),
@@ -851,13 +844,11 @@ fireX=t.clientX;fireY=t.clientY;
 if(nadeEquipped){
 setNadeEquip(false);
 killFeed.innerHTML='Grenade wapas rakh liya<br><small>Banduk haath me 🔫</small>';
-}else if(nadeCount>0&&!playerDead){
+}else if(!playerDead){
 if(scoped)setScope(false);
 setNadeEquip(true);
 pinSound();nextNadeTick=gameTime+.55;
 killFeed.innerHTML='Grenade haath me 💣<br><small>Fire button se fiko, dobara grenade dabao to wapas</small>';
-}else{
-killFeed.innerHTML='Grenade khatam 💣<br><small>Mar ke wapas aao to milenge</small>';
 }
 }else if(onBtn(t,reloadBtn,10)){doReload();
 }else if(onBtn(t,eyeBtn,24)&&eyeId===null&&!scoped){
@@ -1025,8 +1016,8 @@ playerDead=false;playerHP=100;showHP();
 body.rotation.x=0;
 setNadeEquip(false);
 player.position.set(-34,0,0);yaw=Math.PI/2;turnOffset=0;
-nadeCount=5;nadeCountEl.innerText='x5';
-ammo=30;reserve=120;showAmmo();
+nadeCountEl.innerText='x∞';
+showAmmo();
 killFeed.innerHTML='Wapas aa gaye 💪<br><small>Badla lo</small>';
 }
 if(eyeId===null){
