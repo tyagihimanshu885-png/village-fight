@@ -46,6 +46,13 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 #nadeBtn small{font-size:13px;font-weight:bold}
 #nadeBtn.on{background:#ffb300aa;border-color:#ffb300}
 #pause{left:14px;top:110px;width:46px;height:46px;font-weight:bold}
+#layoutBtn{left:14px;top:166px;width:46px;height:46px;font-size:20px;flex-direction:column;line-height:1}
+#layoutBtn small{font-size:7px;font-weight:bold}
+#hud.editing .btn,#hud.editing #joy{outline:2px dashed #ffb300;outline-offset:2px}
+#hud.editing .sel{outline:3px solid #5f5;background:#ffb30055}
+#layoutBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#111e;padding:10px 14px;border-radius:12px;pointer-events:auto;font-weight:bold}
+#layoutBar button{width:auto;padding:9px 16px;font-size:15px}
+#layoutBar input{width:150px}
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;color:#fff;text-shadow:0 0 3px #000}
 #scopeBody{position:fixed;inset:0;z-index:6;display:none;pointer-events:none}
 #scopeRingCss{position:absolute;left:50%;top:50%;width:70vmin;height:70vmin;
@@ -67,14 +74,15 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('With Bots agle step me')">🤖 WITH BOTS</button>
 <button onclick="alert('Create Room agle step me')">🏠 CREATE ROOM</button>
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
-<button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
+<button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V30</div></div>
+<div style="color:#ffb300;font-weight:bold">V31</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
 <div id="mini"><canvas id="mm" width="118" height="104"></canvas><br>WAREHOUSE</div>
 <div class="btn" id="pause">❚❚</div>
+<div class="btn" id="layoutBtn">⚙<small>LAYOUT</small></div>
 <div id="score"><span style="color:#6db3ff">BLUE</span> <b id="blueScore">0</b> &nbsp;03:47&nbsp; <b id="redScore">0</b> <span style="color:#ff7b6b">RED</span><br><small>TDM - WAREHOUSE</small></div>
 <div id="cross">⌖</div>
 <div id="joy"><div id="sprint">🏃</div><div id="stick"></div></div>
@@ -88,6 +96,10 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <div id="hp"><span style="color:#5f5">✚ <span id="hpText">100</span></span> <span style="color:#5af">🛡 50</span> <i><b id="hpBar"></b></i><br><small>HP</small></div>
 <div id="kill">Enemy saamne hai<br><small>Fire dabao 🔫</small></div>
 <div id="ammo"><span id="ammoText">30 / 120</span><br><small style="font-size:12px">AUTO 🔫</small></div>
+<div id="layoutBar"><span id="selName">Button chuno</span>
+<span>Size</span><input id="sizeRange" type="range" min="55" max="170" value="100">
+<button id="layoutSave">💾 SAVE</button>
+<button id="layoutReset" class="small">RESET</button></div>
 </div>
 <script>
 let started=false;
@@ -116,7 +128,8 @@ let t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
 if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry)}return t}
 function init(){
 document.getElementById('menu').style.display='none';
-document.getElementById('hud').style.display='block';
+let hud=document.getElementById('hud');
+hud.style.display='block';
 let mm=document.getElementById('mm').getContext('2d');
 function drawMini(){
 mm.fillStyle='#777d84';mm.fillRect(0,0,118,104);mm.fillStyle='#9aa0a6';
@@ -381,14 +394,70 @@ crouchBtn=document.getElementById('crouch'),scopeBtn=document.getElementById('sc
 eyeBtn=document.getElementById('eyeBtn'),fireBtn=document.getElementById('fire'),
 reloadBtn=document.getElementById('reload'),nadeBtn=document.getElementById('nadeBtn'),
 peekLBtn=document.getElementById('peekL'),peekRBtn=document.getElementById('peekR'),
+layoutBtn=document.getElementById('layoutBtn'),layoutBar=document.getElementById('layoutBar'),
+sizeRange=document.getElementById('sizeRange'),selName=document.getElementById('selName'),
 nadeCountEl=document.getElementById('nadeCount'),
 hpText=document.getElementById('hpText'),hpBar=document.getElementById('hpBar'),
 ammoText=document.getElementById('ammoText'),killFeed=document.getElementById('kill'),
 blueScoreEl=document.getElementById('blueScore'),redScoreEl=document.getElementById('redScore'),
 scopeBody=document.getElementById('scopeBody'),cross=document.getElementById('cross');
+/* ===== CONTROLS LAYOUT ===== */
+let layoutIds=['joy','fire','jump','crouch','reload','scopeBtn','peekL','peekR','eyeBtn','nadeBtn','pause','layoutBtn'];
+let layoutMode=false,selEl=null,dragEl=null,dragDX=0,dragDY=0;
+layoutIds.forEach(function(id){
+let el=document.getElementById(id);
+el.dataset.base=el.offsetWidth;
+});
+function applyLayout(){
+try{
+let saved=JSON.parse(localStorage.getItem('vf_layout')||'{}');
+layoutIds.forEach(function(id){
+let s=saved[id];if(!s)return;
+let el=document.getElementById(id);
+el.style.left=s.x+'px';el.style.top=s.y+'px';
+el.style.right='auto';el.style.bottom='auto';
+el.style.width=s.w+'px';el.style.height=s.w+'px';
+});
+}catch(e){}
+joyReset();
+}
+function saveLayout(){
+let out={};
+layoutIds.forEach(function(id){
+let el=document.getElementById(id),r=el.getBoundingClientRect();
+out[id]={x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width)};
+});
+try{localStorage.setItem('vf_layout',JSON.stringify(out))}catch(e){}
+}
+function setLayoutMode(v){
+layoutMode=v;
+hud.classList.toggle('editing',v);
+layoutBar.style.display=v?'flex':'none';
+if(!v&&selEl){selEl.classList.remove('sel');selEl=null}
+if(v)killFeed.innerHTML='Layout mode 🎮<br><small>Button kheench ke rakho, size slider se badlo</small>';
+}
+document.getElementById('layoutSave').addEventListener('click',function(){
+saveLayout();setLayoutMode(false);
+killFeed.innerHTML='Layout save ho gaya 💾<br><small>Ab hamesha aisa hi rahega</small>';
+});
+document.getElementById('layoutReset').addEventListener('click',function(){
+try{localStorage.removeItem('vf_layout')}catch(e){}
+layoutIds.forEach(function(id){
+let el=document.getElementById(id);
+el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';
+el.style.width='';el.style.height='';
+});
+joyReset();
+killFeed.innerHTML='Layout reset ho gaya<br><small>Sab pehle jaisa</small>';
+});
+sizeRange.addEventListener('input',function(){
+if(!selEl)return;
+let w=selEl.dataset.base*sizeRange.value/100;
+selEl.style.width=w+'px';selEl.style.height=w+'px';
+if(selEl===joy)joyReset();
+});
 function showAmmo(){ammoText.innerText=ammo+' / '+reserve}
 function showHP(){hpText.innerText=Math.max(0,playerHP);hpBar.style.width=Math.max(0,playerHP)+'%'}
-/* ===== GAME SOUND ===== */
 function ac(){
 try{
 if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
@@ -462,9 +531,7 @@ tone(2600,3200,.07,'square',.12,0);
 burst(.06,'highpass',3000,5000,.4,.03);
 tone(1800,1200,.08,'square',.1,.12);
 }
-function tickSound(){
-tone(2100,2100,.04,'square',.09,0);
-}
+function tickSound(){tone(2100,2100,.04,'square',.09,0)}
 function throwSound(){
 burst(.32,'bandpass',600,2200,.5,0);
 burst(.25,'bandpass',1800,500,.3,.08);
@@ -699,16 +766,40 @@ setTimeout(()=>jumpBtn.classList.remove('on'),180);
 }
 function joyMove(t){let c=joyCenter();
 let dx=t.clientX-c.x,dy=t.clientY-c.y;
-let d=Math.min(48,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
-joyX=Math.cos(a)*d/48;joyY=Math.sin(a)*d/48;
-stick.style.left=42+Math.cos(a)*d+'px';stick.style.top=42+Math.sin(a)*d+'px'}
-function joyReset(){joyId=null;joyX=joyY=0;stick.style.left='42px';stick.style.top='42px'}
+let R=joy.offsetWidth*.36;
+let d=Math.min(R,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
+joyX=Math.cos(a)*d/R;joyY=Math.sin(a)*d/R;
+let half=joy.offsetWidth/2-stick.offsetWidth/2;
+stick.style.left=half+Math.cos(a)*d+'px';
+stick.style.top=half+Math.sin(a)*d+'px'}
+function joyReset(){joyId=null;joyX=joyY=0;
+let half=joy.offsetWidth/2-stick.offsetWidth/2;
+stick.style.left=half+'px';stick.style.top=half+'px'}
+applyLayout();
 addEventListener('touchstart',e=>{
+if(e.target.closest&&e.target.closest('#layoutBar'))return;
 ac();
+if(layoutMode){
+let t=e.changedTouches[0];
+let el=t.target.closest?t.target.closest('.btn,#joy'):null;
+if(el&&layoutIds.indexOf(el.id)>=0){
+if(selEl)selEl.classList.remove('sel');
+selEl=el;selEl.classList.add('sel');
+selName.innerText=el.id;
+sizeRange.value=Math.round(el.offsetWidth/el.dataset.base*100);
+dragEl=el;
+let r=el.getBoundingClientRect();
+dragDX=t.clientX-r.left;dragDY=t.clientY-r.top;
+el.style.left=r.left+'px';el.style.top=r.top+'px';
+el.style.right='auto';el.style.bottom='auto';
+}
+e.preventDefault();return;
+}
 for(let t of e.changedTouches){
 let c=joyCenter();
-let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<82;
-if(onBtn(t,peekLBtn,8)&&peekLId===null){
+let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<joy.offsetWidth/2+16;
+if(onBtn(t,layoutBtn,10)){setLayoutMode(true);
+}else if(onBtn(t,peekLBtn,8)&&peekLId===null){
 peekLId=t.identifier;peekLBtn.classList.add('on');
 }else if(onBtn(t,peekRBtn,8)&&peekRId===null){
 peekRId=t.identifier;peekRBtn.classList.add('on');
@@ -733,6 +824,16 @@ camId=t.identifier;lx=t.clientX;ly=t.clientY;
 }
 }e.preventDefault()},{passive:false});
 addEventListener('touchmove',e=>{
+if(e.target.closest&&e.target.closest('#layoutBar'))return;
+if(layoutMode){
+if(dragEl){
+let t=e.changedTouches[0];
+let x=Math.max(0,Math.min(innerWidth-dragEl.offsetWidth,t.clientX-dragDX));
+let y=Math.max(0,Math.min(innerHeight-dragEl.offsetHeight,t.clientY-dragDY));
+dragEl.style.left=x+'px';dragEl.style.top=y+'px';
+}
+e.preventDefault();return;
+}
 for(let t of e.changedTouches){
 if(t.identifier===eyeId){
 freeYaw-=(t.clientX-ex)*.007;
@@ -746,7 +847,9 @@ yaw-=(t.clientX-lx)*sens;
 pitch=Math.max(-.35,Math.min(.9,pitch+(t.clientY-ly)*sens*.82));
 lx=t.clientX;ly=t.clientY}
 }e.preventDefault()},{passive:false});
-function touchEnd(e){for(let t of e.changedTouches){
+function touchEnd(e){
+if(layoutMode){dragEl=null;return}
+for(let t of e.changedTouches){
 if(t.identifier===joyId)joyReset();
 if(t.identifier===camId)camId=null;
 if(t.identifier===peekLId){peekLId=null;peekLBtn.classList.remove('on')}
@@ -798,7 +901,7 @@ if(!enemyDead&&enemyHP<100){
 enemyHP=Math.min(100,enemyHP+10);
 }
 }
-if(fireId!==null&&eyeId===null&&gameTime>=nextShot){
+if(!layoutMode&&fireId!==null&&eyeId===null&&gameTime>=nextShot){
 shoot();nextShot=gameTime+.11;
 }
 if(nadeId!==null&&gameTime>=nextNadeTick){
@@ -875,7 +978,7 @@ if(playerDead)peekTarget=0;
 peekAmt+=(peekTarget-peekAmt)*Math.min(1,dt*12);
 if(Math.abs(peekAmt)<.01&&peekTarget===0)peekAmt=0;
 let mag=Math.min(1,Math.hypot(joyX,joyY));
-let moving=mag>.14&&!playerDead;
+let moving=mag>.14&&!playerDead&&!layoutMode;
 crouchAmt+=((crouched?1:0)-crouchAmt)*Math.min(1,dt*10);
 scopeAmt+=((scoped?1:0)-scopeAmt)*Math.min(1,dt*9);
 let sprinting=moving&&mag>.82&&!crouched&&!scoped&&fireId===null;
