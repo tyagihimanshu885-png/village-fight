@@ -62,7 +62,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V4</div></div>
+<div style="color:#ffb300;font-weight:bold">V5</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -381,7 +381,6 @@ ammo--;showAmmo();
 shotSound();
 flash.visible=true;flashUntil=gameTime+.05;
 recoil=Math.min(.09,recoil+.035);
-/* goli seedha crosshair se, camera ke beech se */
 let dir=camera.getWorldDirection(new THREE.Vector3());
 let spread=scoped?.0015:.008;
 dir.x+=(Math.random()-.5)*spread;
@@ -400,7 +399,8 @@ let dist=closest.distanceTo(center);
 if(dist<.95){
 end=closest;
 let head=closest.y>1.95;
-enemyHP-=head?50:25;
+/* 5 headshot ya 9 body shot */
+enemyHP-=head?20:12;
 cross.style.color='#ff2a1e';
 setTimeout(()=>cross.style.color='#fff',90);
 label.scale.x=3.4*Math.max(0,enemyHP)/100;
@@ -416,7 +416,6 @@ killFeed.innerHTML=(head?'Headshot! 🎯':'Goli lagi!')+'<br><small>Enemy HP '+e
 }
 }
 }
-/* lakeer banduk ke munh se shuru, crosshair wali jagah par khatam */
 let muzzle=new THREE.Vector3();
 flash.getWorldPosition(muzzle);
 let pos=tracerGeo.attributes.position.array;
