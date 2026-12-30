@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V10</div></div>
+<div style="color:#ffb300;font-weight:bold">V12</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -192,7 +192,6 @@ g.fillStyle='#333a30';for(let y=20;y<256;y+=44)g.fillRect(12,y,232,20);
 g.fillStyle='#59624f';for(let x=26;x<225;x+=52)g.fillRect(x,152,38,70);
 g.strokeStyle='#262c23';g.lineWidth=8;g.strokeRect(0,0,256,256)});
 let colliders=[];
-/* har cheez ki unchai bhi yaad rakho, grenade ke liye */
 function addCol(cx,cz,w,d,top){colliders.push({x1:cx-w/2,x2:cx+w/2,z1:cz-d/2,z2:cz+d/2,top:top||3})}
 let matCache=new Map(),geoCache=new Map();
 function getMat(mat){
@@ -507,7 +506,7 @@ let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),
 new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));
 mesh.position.copy(s.from);mesh.castShadow=true;scene.add(mesh);
 grenades.push({mesh:mesh,vel:s.vel,landedAt:0});
-killFeed.innerHTML='Grenade gaya 💣<br><small>Girne ke 1 sec baad blast</small>';
+killFeed.innerHTML='Grenade gaya 💣<br><small>Girne ke 2 sec baad blast</small>';
 }
 function explode(g){
 noiseSound(.7,380,1);
@@ -517,7 +516,7 @@ blast.scale.set(.5,.5,.5);
 blast.material.opacity=.9;blast.visible=true;
 blastUntil=gameTime+.45;
 let gp=g.mesh.position;
-function dmgFor(dist){return dist<=2?100:(dist<=4?40:0)}
+function dmgFor(dist){return dist<=3?100:(dist<=6?40:0)}
 let eDist=Math.hypot(enemy.position.x-gp.x,enemy.position.z-gp.z);
 let pDist=Math.hypot(player.position.x-gp.x,player.position.z-gp.z);
 let eDmg=dmgFor(eDist),pDmg=dmgFor(pDist);
@@ -628,7 +627,6 @@ if(gameTime>flashUntil)flash.visible=false;
 if(gameTime>tracerUntil)tracer.material.opacity=0;
 recoil+=(0-recoil)*Math.min(1,dt*9);
 if(nadeId!==null)updateTraj();
-/* grenade ki udaan, takkar aur blast */
 for(let i=grenades.length-1;i>=0;i--){
 let g=grenades[i];
 let prev=g.mesh.position.clone();
@@ -636,18 +634,15 @@ g.vel.y-=20*dt;
 g.mesh.position.add(g.vel.clone().multiplyScalar(dt));
 g.mesh.rotation.x+=dt*7;
 let p=g.mesh.position;
-/* cheezon se takkar */
 for(let c of colliders){
 if(!insideBox(p,c,.24))continue;
 if(prev.y>=c.top&&g.vel.y<0){
-/* upar gira */
 p.y=c.top+.24;
 if(g.landedAt===0)g.landedAt=gameTime;
 if(Math.abs(g.vel.y)>2.2)g.vel.y*=-.42;
 else g.vel.y=0;
 g.vel.x*=.72;g.vel.z*=.72;
 }else{
-/* side se takraya, wapas uchhlo */
 let pushL=p.x+.24-c.x1,pushR=c.x2-(p.x-.24);
 let pushB=p.z+.24-c.z1,pushF=c.z2-(p.z-.24);
 let m=Math.min(pushL,pushR,pushB,pushF);
@@ -666,7 +661,7 @@ g.vel.x*=.72;g.vel.z*=.72;
 }
 if(g.landedAt>0){
 g.mesh.material.color.setHex(Math.floor(gameTime*10)%2?0xff2a1e:0x3d4a2e);
-if(gameTime-g.landedAt>=1){
+if(gameTime-g.landedAt>=2){
 explode(g);grenades.splice(i,1);
 }
 }
