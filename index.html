@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V20</div></div>
+<div style="color:#ffb300;font-weight:bold">V21</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -192,7 +192,8 @@ g.fillStyle='#333a30';for(let y=20;y<256;y+=44)g.fillRect(12,y,232,20);
 g.fillStyle='#59624f';for(let x=26;x<225;x+=52)g.fillRect(x,152,38,70);
 g.strokeStyle='#262c23';g.lineWidth=8;g.strokeRect(0,0,256,256)});
 let colliders=[];
-function addCol(cx,cz,w,d,top){colliders.push({x1:cx-w/2,x2:cx+w/2,z1:cz-d/2,z2:cz+d/2,top:top||3})}
+function addCol(cx,cz,w,d,top,isEnemy){
+colliders.push({x1:cx-w/2,x2:cx+w/2,z1:cz-d/2,z2:cz+d/2,top:top||3,enemy:!!isEnemy})}
 let matCache=new Map(),geoCache=new Map();
 function getMat(mat){
 if(!matCache.has(mat))matCache.set(mat,
@@ -326,7 +327,7 @@ enemy.scale.set(.88,.88,.88);
 enemy.position.set(10,0,-4);
 enemy.rotation.y=-Math.PI/2;
 scene.add(enemy);
-addCol(10,-4,1.1,1.1,2.2);
+addCol(10,-4,1.1,1.1,2.2,true);
 let labelTex=tex(g=>{g.clearRect(0,0,256,256);
 g.font='bold 54px Arial';g.textAlign='center';
 g.fillStyle='#ff2a1e';g.fillText('Enemy',128,110);
@@ -423,6 +424,29 @@ killFeed.innerHTML='Tum mar gaye 💀<br><small>3 second me wapas</small>';
 killFeed.innerHTML='Tumhe blast laga! 💥<br><small>HP '+playerHP+'</small>';
 }
 }
+/* goli sabse pehle kis dibbe ya diwaar se takrayegi */
+function rayWallDist(o,d){
+let best=90;
+if(d.y<-.0001)best=Math.min(best,-o.y/d.y);
+for(let c of colliders){
+if(c.enemy)continue;
+let mins=[c.x1,0,c.z1],maxs=[c.x2,c.top,c.z2];
+let oo=[o.x,o.y,o.z],dd=[d.x,d.y,d.z];
+let tmin=0,tmax=best,ok=true;
+for(let a=0;a<3;a++){
+if(Math.abs(dd[a])<.0001){
+if(oo[a]<mins[a]||oo[a]>maxs[a]){ok=false;break}
+}else{
+let t1=(mins[a]-oo[a])/dd[a],t2=(maxs[a]-oo[a])/dd[a];
+if(t1>t2){let tmp=t1;t1=t2;t2=tmp}
+tmin=Math.max(tmin,t1);tmax=Math.min(tmax,t2);
+if(tmin>tmax){ok=false;break}
+}
+}
+if(ok&&tmin>.1&&tmin<best)best=tmin;
+}
+return best;
+}
 function shoot(){
 if(reloading||playerDead)return;
 if(ammo<=0){doReload();return}
@@ -437,12 +461,13 @@ dir.y+=(Math.random()-.5)*spread;
 dir.z+=(Math.random()-.5)*spread;
 dir.normalize();
 let origin=camera.position.clone();
-let end=origin.clone().add(dir.clone().multiplyScalar(90));
+let wallT=rayWallDist(origin,dir);
+let end=origin.clone().add(dir.clone().multiplyScalar(wallT));
 if(!enemyDead){
 let center=new THREE.Vector3(enemy.position.x,1.35,enemy.position.z);
 let toC=center.clone().sub(origin);
 let t=toC.dot(dir);
-if(t>0){
+if(t>0&&t<wallT){
 let closest=origin.clone().add(dir.clone().multiplyScalar(t));
 let dist=closest.distanceTo(center);
 if(dist<.95){
@@ -762,7 +787,6 @@ if(jumpY<=0){jumpY=0;vy=0;grounded=true}
 }
 player.position.y=jumpY+bob;
 body.scale.set(.88,.88-crouchAmt*.28,.88);
-/* side bhago to saaf mudega, rukte hi face saamne */
 if(moving&&!scoped){
 let wantTurn=-joyX*.6;
 turnOffset+=(wantTurn-turnOffset)*Math.min(1,dt*12);
