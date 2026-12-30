@@ -38,6 +38,9 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 #eyeBtn{left:198px;bottom:216px;width:42px;height:42px;background:#2227}
 #eyeBtn svg{width:25px;height:25px}
 #eyeBtn.on{background:#ffb300aa;border-color:#ffb300}
+#nadeBtn{left:186px;bottom:272px;width:64px;height:64px;font-size:32px;flex-direction:column;line-height:1}
+#nadeBtn small{font-size:13px;font-weight:bold}
+#nadeBtn.on{background:#ffb300aa;border-color:#ffb300}
 #pause{left:14px;top:110px;width:46px;height:46px;font-weight:bold}
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;color:#fff;text-shadow:0 0 3px #000}
 #scopeBody{position:fixed;inset:0;z-index:6;display:none;pointer-events:none}
@@ -62,20 +65,21 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V5</div></div>
+<div style="color:#ffb300;font-weight:bold">V6</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
 <div id="mini"><canvas id="mm" width="118" height="104"></canvas><br>WAREHOUSE</div>
 <div class="btn" id="pause">❚❚</div>
-<div id="score"><span style="color:#6db3ff">BLUE</span> <b id="blueScore">0</b> &nbsp;03:47&nbsp; <b>0</b> <span style="color:#ff7b6b">RED</span><br><small>TDM - WAREHOUSE</small></div>
+<div id="score"><span style="color:#6db3ff">BLUE</span> <b id="blueScore">0</b> &nbsp;03:47&nbsp; <b id="redScore">0</b> <span style="color:#ff7b6b">RED</span><br><small>TDM - WAREHOUSE</small></div>
 <div id="cross">⌖</div>
 <div id="joy"><div id="sprint">🏃</div><div id="stick"></div></div>
+<div class="btn" id="nadeBtn">💣<small id="nadeCount">x5</small></div>
 <div class="btn" id="eyeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M2 12c3-5 6.5-7.5 10-7.5S19 7 22 12c-3 5-6.5 7.5-10 7.5S5 17 2 12z"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="none"/></svg></div>
 <div class="btn" id="scopeBtn"><span style="font-size:24px">🔭</span>2X</div>
 <div class="btn" id="fire">◎</div><div class="btn" id="reload">🖊️</div>
 <div class="btn" id="crouch">🧎</div><div class="btn" id="jump">⬆</div>
-<div id="hp"><span style="color:#5f5">✚ 100</span> <span style="color:#5af">🛡 50</span> <i><b></b></i><br><small>HP</small></div>
+<div id="hp"><span style="color:#5f5">✚ <span id="hpText">100</span></span> <span style="color:#5af">🛡 50</span> <i><b id="hpBar"></b></i><br><small>HP</small></div>
 <div id="kill">Enemy saamne hai<br><small>Fire dabao 🔫</small></div>
 <div id="ammo"><span id="ammoText">30 / 120</span><br><small style="font-size:12px">AUTO 🔫</small></div>
 </div>
@@ -327,8 +331,18 @@ let tracerGeo=new THREE.BufferGeometry();
 tracerGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
 let tracer=new THREE.Line(tracerGeo,new THREE.LineBasicMaterial({color:0xffe082,transparent:true,opacity:0}));
 tracer.frustumCulled=false;scene.add(tracer);
+/* grenade ki trajectory, bindu wali line */
+let trajGeo=new THREE.BufferGeometry();
+trajGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(42*3),3));
+let traj=new THREE.Points(trajGeo,new THREE.PointsMaterial({color:0xffffff,size:.22,depthTest:false,transparent:true,opacity:.95}));
+traj.frustumCulled=false;traj.visible=false;scene.add(traj);
+/* blast ka gola */
+let blast=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),
+new THREE.MeshBasicMaterial({color:0xff7b1e,transparent:true,opacity:0}));
+blast.visible=false;scene.add(blast);
+let blastUntil=0;
 scene.children.forEach(function(child){
-if(child===player||child===enemy||child===label||child===tracer)return;
+if(child===player||child===enemy||child===label||child===tracer||child===traj||child===blast)return;
 child.traverse(function(o){o.updateMatrix();o.matrixAutoUpdate=false});
 });
 let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
@@ -339,27 +353,32 @@ let crouched=false,crouchAmt=0;
 let scoped=false,scopeAmt=0;
 let fireId=null,ammo=30,reserve=120,reloading=false;
 let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
-let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0;
+let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0,redScore=0;
+let playerHP=100,playerDead=false,playerRespawnAt=0;
+let nadeId=null,nadeCount=5,grenades=[];
 let audioCtx=null;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
 sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('jump'),
 crouchBtn=document.getElementById('crouch'),scopeBtn=document.getElementById('scopeBtn'),
 eyeBtn=document.getElementById('eyeBtn'),fireBtn=document.getElementById('fire'),
-reloadBtn=document.getElementById('reload'),
+reloadBtn=document.getElementById('reload'),nadeBtn=document.getElementById('nadeBtn'),
+nadeCountEl=document.getElementById('nadeCount'),
+hpText=document.getElementById('hpText'),hpBar=document.getElementById('hpBar'),
 ammoText=document.getElementById('ammoText'),killFeed=document.getElementById('kill'),
-blueScoreEl=document.getElementById('blueScore'),
+blueScoreEl=document.getElementById('blueScore'),redScoreEl=document.getElementById('redScore'),
 scopeBody=document.getElementById('scopeBody'),cross=document.getElementById('cross');
 function showAmmo(){ammoText.innerText=ammo+' / '+reserve}
-function shotSound(){
+function showHP(){hpText.innerText=Math.max(0,playerHP);hpBar.style.width=Math.max(0,playerHP)+'%'}
+function noiseSound(dur,freq,vol){
 try{
 if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-let len=audioCtx.sampleRate*.12;
+let len=audioCtx.sampleRate*dur;
 let buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
 let d=buf.getChannelData(0);
 for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
 let src=audioCtx.createBufferSource();src.buffer=buf;
-let f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;
-let gn=audioCtx.createGain();gn.gain.value=.5;
+let f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;
+let gn=audioCtx.createGain();gn.gain.value=vol;
 src.connect(f);f.connect(gn);gn.connect(audioCtx.destination);src.start();
 }catch(e){}
 }
@@ -374,11 +393,37 @@ reloadBtn.classList.remove('on');showAmmo();
 killFeed.innerHTML='Banduk taiyaar 🔫<br><small>Fire dabao</small>';
 },1500);
 }
+function damageEnemy(dmg,how){
+if(enemyDead)return;
+enemyHP-=dmg;
+label.scale.x=3.4*Math.max(0,enemyHP)/100;
+if(enemyHP<=0){
+enemyDead=true;respawnAt=gameTime+3;blueScore++;
+blueScoreEl.innerText=blueScore;
+enemy.rotation.x=-Math.PI/2;enemy.position.y=.35;
+label.visible=false;
+killFeed.innerHTML='You ['+how+'] Enemy 💀<br><small>Enemy eliminated +100</small>';
+}else{
+killFeed.innerHTML=how+'<br><small>Enemy HP '+enemyHP+'</small>';
+}
+}
+function damagePlayer(dmg){
+if(playerDead)return;
+playerHP-=dmg;showHP();
+if(playerHP<=0){
+playerDead=true;playerRespawnAt=gameTime+3;redScore++;
+redScoreEl.innerText=redScore;
+body.rotation.x=-Math.PI/2;
+killFeed.innerHTML='Tum mar gaye 💀<br><small>3 second me wapas</small>';
+}else{
+killFeed.innerHTML='Tumhe blast laga! 💥<br><small>HP '+playerHP+'</small>';
+}
+}
 function shoot(){
-if(reloading)return;
+if(reloading||playerDead)return;
 if(ammo<=0){doReload();return}
 ammo--;showAmmo();
-shotSound();
+noiseSound(.12,1800,.5);
 flash.visible=true;flashUntil=gameTime+.05;
 recoil=Math.min(.09,recoil+.035);
 let dir=camera.getWorldDirection(new THREE.Vector3());
@@ -399,20 +444,9 @@ let dist=closest.distanceTo(center);
 if(dist<.95){
 end=closest;
 let head=closest.y>1.95;
-/* 5 headshot ya 9 body shot */
-enemyHP-=head?20:12;
 cross.style.color='#ff2a1e';
 setTimeout(()=>cross.style.color='#fff',90);
-label.scale.x=3.4*Math.max(0,enemyHP)/100;
-if(enemyHP<=0){
-enemyDead=true;respawnAt=gameTime+3;blueScore++;
-blueScoreEl.innerText=blueScore;
-enemy.rotation.x=-Math.PI/2;enemy.position.y=.35;
-label.visible=false;
-killFeed.innerHTML='You [AK-47] Enemy 💀<br><small>Enemy eliminated +100</small>';
-}else{
-killFeed.innerHTML=(head?'Headshot! 🎯':'Goli lagi!')+'<br><small>Enemy HP '+enemyHP+'</small>';
-}
+damageEnemy(head?20:12,head?'Headshot! 🎯':'Goli lagi!');
 }
 }
 }
@@ -425,6 +459,59 @@ tracerGeo.attributes.position.needsUpdate=true;
 tracer.material.opacity=.95;tracerUntil=gameTime+.07;
 if(ammo===0)doReload();
 }
+/* grenade kahan se, kis disha me jayega */
+function nadeStart(){
+let dir=camera.getWorldDirection(new THREE.Vector3());
+dir.y+=.38;dir.normalize();
+let from=new THREE.Vector3(
+player.position.x+Math.sin(yaw)*.7,
+1.9+jumpY,
+player.position.z+Math.cos(yaw)*.7);
+return{from:from,vel:dir.multiplyScalar(17)};
+}
+function updateTraj(){
+let s=nadeStart();
+let p=s.from.clone(),v=s.vel.clone();
+let pos=trajGeo.attributes.position.array;
+for(let i=0;i<42;i++){
+pos[i*3]=p.x;pos[i*3+1]=Math.max(.15,p.y);pos[i*3+2]=p.z;
+v.y-=20*.09;
+p.add(v.clone().multiplyScalar(.09));
+if(p.y<.15)p.y=.15;
+}
+trajGeo.attributes.position.needsUpdate=true;
+}
+function throwNade(){
+if(nadeCount<=0||playerDead){
+killFeed.innerHTML='Grenade khatam 💣<br><small>Mar ke wapas aao to milenge</small>';
+return}
+nadeCount--;nadeCountEl.innerText='x'+nadeCount;
+let s=nadeStart();
+let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),
+new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));
+mesh.position.copy(s.from);mesh.castShadow=true;scene.add(mesh);
+grenades.push({mesh:mesh,vel:s.vel,landedAt:0});
+killFeed.innerHTML='Grenade gaya 💣<br><small>Girne ke 1 sec baad blast</small>';
+}
+function explode(g){
+noiseSound(.7,380,1);
+blast.position.copy(g.mesh.position);
+blast.position.y=Math.max(.6,blast.position.y);
+blast.scale.set(.5,.5,.5);
+blast.material.opacity=.9;blast.visible=true;
+blastUntil=gameTime+.45;
+let gp=g.mesh.position;
+/* 1 meter andar 100, 1 se 2 meter 40, usse door kuch nahi */
+function dmgFor(dist){return dist<=1?100:(dist<=2?40:0)}
+let eDist=Math.hypot(enemy.position.x-gp.x,enemy.position.z-gp.z);
+let pDist=Math.hypot(player.position.x-gp.x,player.position.z-gp.z);
+let eDmg=dmgFor(eDist),pDmg=dmgFor(pDist);
+if(eDmg>0)damageEnemy(eDmg,'Frag Grenade 💣');
+if(pDmg>0)damagePlayer(pDmg);
+if(eDmg===0&&pDmg===0)
+killFeed.innerHTML='Blast hua 💥<br><small>Kisi ko nahi laga</small>';
+scene.remove(g.mesh);
+}
 function joyCenter(){let r=joy.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
 function onBtn(t,el,pad){let r=el.getBoundingClientRect();
 return Math.hypot(t.clientX-(r.left+r.width/2),t.clientY-(r.top+r.height/2))<r.width/2+pad}
@@ -434,11 +521,11 @@ scoped=v;
 scopeBtn.classList.toggle('on',scoped);
 scopeBody.style.display=scoped?'block':'none';
 cross.style.display=scoped?'none':'block';
-body.visible=!scoped;
+body.visible=!scoped&&!playerDead;
 if(scoped){freeYaw=0;freePitch=0}
 }
 function doJump(){
-if(!grounded)return;
+if(!grounded||playerDead)return;
 if(crouched)setCrouch(false);
 grounded=false;vy=9.5;
 jumpBtn.classList.add('on');
@@ -456,6 +543,8 @@ let c=joyCenter();
 let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<82;
 if(onBtn(t,fireBtn,10)&&fireId===null){
 fireId=t.identifier;fireBtn.classList.add('on');
+}else if(onBtn(t,nadeBtn,12)&&nadeId===null){
+nadeId=t.identifier;nadeBtn.classList.add('on');traj.visible=true;
 }else if(onBtn(t,reloadBtn,10)){doReload();
 }else if(onBtn(t,eyeBtn,24)&&eyeId===null&&!scoped){
 eyeId=t.identifier;ex=t.clientX;ey=t.clientY;
@@ -486,6 +575,10 @@ function touchEnd(e){for(let t of e.changedTouches){
 if(t.identifier===joyId)joyReset();
 if(t.identifier===camId)camId=null;
 if(t.identifier===fireId){fireId=null;fireBtn.classList.remove('on')}
+if(t.identifier===nadeId){
+nadeId=null;nadeBtn.classList.remove('on');traj.visible=false;
+throwNade();
+}
 if(t.identifier===eyeId){eyeId=null;eyeBtn.classList.remove('on')}}}
 addEventListener('touchend',touchEnd);
 addEventListener('touchcancel',touchEnd);
@@ -514,18 +607,55 @@ shoot();nextShot=gameTime+.11;
 if(gameTime>flashUntil)flash.visible=false;
 if(gameTime>tracerUntil)tracer.material.opacity=0;
 recoil+=(0-recoil)*Math.min(1,dt*9);
+if(nadeId!==null)updateTraj();
+/* grenade ki udaan, uchhal aur blast */
+for(let i=grenades.length-1;i>=0;i--){
+let g=grenades[i];
+g.vel.y-=20*dt;
+g.mesh.position.add(g.vel.clone().multiplyScalar(dt));
+g.mesh.rotation.x+=dt*7;
+if(g.mesh.position.y<.24){
+g.mesh.position.y=.24;
+if(g.landedAt===0)g.landedAt=gameTime;
+if(Math.abs(g.vel.y)>2.2)g.vel.y*=-.42;
+else g.vel.y=0;
+g.vel.x*=.72;g.vel.z*=.72;
+}
+if(Math.abs(g.mesh.position.x)>49)g.vel.x*=-.5;
+if(Math.abs(g.mesh.position.z)>37)g.vel.z*=-.5;
+if(g.landedAt>0){
+g.mesh.material.color.setHex(Math.floor(gameTime*10)%2?0xff2a1e:0x3d4a2e);
+if(gameTime-g.landedAt>=1){
+explode(g);grenades.splice(i,1);
+}
+}
+}
+if(blast.visible){
+let s=blast.scale.x+dt*11;
+blast.scale.set(s,s,s);
+blast.material.opacity=Math.max(0,.9-(s-.5)*.32);
+if(gameTime>blastUntil)blast.visible=false;
+}
 if(enemyDead&&gameTime>=respawnAt){
 enemyDead=false;enemyHP=100;
 enemy.rotation.x=0;enemy.position.y=0;
 label.visible=true;label.scale.x=3.4;
 killFeed.innerHTML='Enemy wapas aa gaya<br><small>Fire dabao 🔫</small>';
 }
+if(playerDead&&gameTime>=playerRespawnAt){
+playerDead=false;playerHP=100;showHP();
+body.rotation.x=0;
+player.position.set(-34,0,0);yaw=Math.PI/2;
+nadeCount=5;nadeCountEl.innerText='x5';
+ammo=30;reserve=120;showAmmo();
+killFeed.innerHTML='Wapas aa gaye 💪<br><small>Badla lo</small>';
+}
 if(eyeId===null){
 freeYaw+=(0-freeYaw)*Math.min(1,dt*12);
 freePitch+=(0-freePitch)*Math.min(1,dt*12);
 }
 let mag=Math.min(1,Math.hypot(joyX,joyY));
-let moving=mag>.14;
+let moving=mag>.14&&!playerDead;
 crouchAmt+=((crouched?1:0)-crouchAmt)*Math.min(1,dt*10);
 scopeAmt+=((scoped?1:0)-scopeAmt)*Math.min(1,dt*9);
 let sprinting=moving&&mag>.82&&!crouched&&!scoped&&fireId===null;
@@ -559,7 +689,7 @@ let targetYaw=yaw+turn;
 let diff=((targetYaw-faceYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
 faceYaw+=diff*Math.min(1,dt*10);
 player.rotation.y=faceYaw;
-body.rotation.x=.04+sprintAmt*.17+crouchAmt*.22+(!grounded?-.08:0);
+if(!playerDead)body.rotation.x=.04+sprintAmt*.17+crouchAmt*.22+(!grounded?-.08:0);
 body.rotation.z=moving?joyX*.1*(1-scopeAmt):0;
 if(!grounded){legL.rotation.x=-.65;legR.rotation.x=.45;
 }else if(crouchAmt>.5&&!moving){legL.rotation.x=-1.15;legR.rotation.x=.75;
@@ -570,7 +700,7 @@ legR.rotation.x=Math.sin(walk)*(.65+sprintAmt*.45)+crouchAmt*.35;
 let pump=Math.sin(walk)*.85*sprintAmt;
 armL.rotation.x=-1.2*(1-sprintAmt)+pump;
 armL.rotation.z=.5*(1-sprintAmt)+.08;
-armR.rotation.x=-1.45*(1-sprintAmt)-pump;
+armR.rotation.x=nadeId!==null?-2.6:(-1.45*(1-sprintAmt)-pump);
 armR.rotation.z=-.2*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75-recoil*1.4;
 gun.position.y=1.84-sprintAmt*.3;
