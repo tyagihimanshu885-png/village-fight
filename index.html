@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V12</div></div>
+<div style="color:#ffb300;font-weight:bold">V13</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -508,6 +508,29 @@ mesh.position.copy(s.from);mesh.castShadow=true;scene.add(mesh);
 grenades.push({mesh:mesh,vel:s.vel,landedAt:0});
 killFeed.innerHTML='Grenade gaya 💣<br><small>Girne ke 2 sec baad blast</small>';
 }
+/* grenade aur bande ke beech me cover hai kya */
+function blastBlocked(from,to){
+let d=new THREE.Vector3(to.x-from.x,to.y-from.y,to.z-from.z);
+for(let c of colliders){
+/* bande ki apni jagah ko cover mat samjho */
+if(c.top<=2.21&&to.x>c.x1&&to.x<c.x2&&to.z>c.z1&&to.z<c.z2)continue;
+let tmin=0,tmax=1,ok=true;
+let mins=[c.x1,0,c.z1],maxs=[c.x2,c.top,c.z2];
+let o=[from.x,from.y,from.z],dd=[d.x,d.y,d.z];
+for(let a=0;a<3;a++){
+if(Math.abs(dd[a])<.0001){
+if(o[a]<mins[a]||o[a]>maxs[a]){ok=false;break}
+}else{
+let t1=(mins[a]-o[a])/dd[a],t2=(maxs[a]-o[a])/dd[a];
+if(t1>t2){let tmp=t1;t1=t2;t2=tmp}
+tmin=Math.max(tmin,t1);tmax=Math.min(tmax,t2);
+if(tmin>tmax){ok=false;break}
+}
+}
+if(ok&&tmax>.02&&tmin<.98)return true;
+}
+return false;
+}
 function explode(g){
 noiseSound(.7,380,1);
 blast.position.copy(g.mesh.position);
@@ -517,13 +540,20 @@ blast.material.opacity=.9;blast.visible=true;
 blastUntil=gameTime+.45;
 let gp=g.mesh.position;
 function dmgFor(dist){return dist<=3?100:(dist<=6?40:0)}
+let from=new THREE.Vector3(gp.x,gp.y+.3,gp.z);
+let eTo=new THREE.Vector3(enemy.position.x,1.2,enemy.position.z);
+let pTo=new THREE.Vector3(player.position.x,1.2+jumpY,player.position.z);
 let eDist=Math.hypot(enemy.position.x-gp.x,enemy.position.z-gp.z);
 let pDist=Math.hypot(player.position.x-gp.x,player.position.z-gp.z);
 let eDmg=dmgFor(eDist),pDmg=dmgFor(pDist);
+let eCover=eDmg>0&&blastBlocked(from,eTo);
+let pCover=pDmg>0&&blastBlocked(from,pTo);
+if(eCover)eDmg=0;
+if(pCover)pDmg=0;
 if(eDmg>0)damageEnemy(eDmg,'Frag Grenade 💣');
 if(pDmg>0)damagePlayer(pDmg);
 if(eDmg===0&&pDmg===0)
-killFeed.innerHTML='Blast hua 💥<br><small>Kisi ko nahi laga</small>';
+killFeed.innerHTML='Blast hua 💥<br><small>'+(eCover||pCover?'Cover ke peeche bach gaya 🛡️':'Kisi ko nahi laga')+'</small>';
 scene.remove(g.mesh);
 }
 function joyCenter(){let r=joy.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
