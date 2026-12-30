@@ -69,7 +69,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V25</div></div>
+<div style="color:#ffb300;font-weight:bold">V26</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -291,7 +291,6 @@ brim.position.y=2.47;brim.castShadow=true;g.add(brim);
 [-.44,.44].forEach(x=>{
 let sh=new THREE.Mesh(new THREE.SphereGeometry(.19,8,6),getMat(shirt));
 sh.position.set(x,1.86,0);sh.castShadow=true;g.add(sh)});
-/* banduk right hand me hai */
 parts.armL=box(.25,.88,.25,shirt,.46,1.58,.28,g);
 parts.armR=box(.25,.88,.25,shirt,-.48,1.58,.16,g);
 box(.26,.3,.26,0x59624f,-.5,1.72,.02,g);
@@ -508,12 +507,13 @@ let dir=new THREE.Vector3(
 Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev));
 dir.y+=.65;dir.normalize();
 let power=Math.max(8,Math.min(27,22-pitch*14));
-/* grenade right hand se fikega */
+/* grenade right hand se, peak ke saath side se fikega */
 let rx=-Math.cos(yaw),rz=Math.sin(yaw);
+let side=.5+peekAmt*.85;
 let from=new THREE.Vector3(
-player.position.x+Math.sin(yaw)*.7+rx*.5,
+player.position.x+Math.sin(yaw)*.7+rx*side,
 2.45+jumpY,
-player.position.z+Math.cos(yaw)*.7+rz*.5);
+player.position.z+Math.cos(yaw)*.7+rz*side);
 return{from:from,vel:dir.multiplyScalar(power)};
 }
 function insideBox(p,c,r){
