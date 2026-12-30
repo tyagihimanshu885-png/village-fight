@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V7</div></div>
+<div style="color:#ffb300;font-weight:bold">V8</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -314,7 +314,6 @@ let flash=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),
 new THREE.MeshBasicMaterial({color:0xffc233}));
 flash.position.set(0,.03,1.6);flash.scale.set(1,1,2.2);
 flash.visible=false;gun.add(flash);
-/* haath me utha hua grenade */
 let handNade=new THREE.Mesh(new THREE.SphereGeometry(.26,10,8),
 new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));
 handNade.position.set(.58,2.72,.25);
@@ -462,11 +461,11 @@ tracerGeo.attributes.position.needsUpdate=true;
 tracer.material.opacity=.95;tracerUntil=gameTime+.07;
 if(ammo===0)doReload();
 }
-/* upar se fenkna, camera se doori badlegi */
+/* door tak fenkna, camera se doori badlegi */
 function nadeStart(){
 let dir=camera.getWorldDirection(new THREE.Vector3());
-dir.y+=.9;dir.normalize();
-let power=Math.max(6,Math.min(20,15.5-pitch*11));
+dir.y+=.65;dir.normalize();
+let power=Math.max(8,Math.min(27,22-pitch*14));
 let from=new THREE.Vector3(
 player.position.x+Math.sin(yaw)*.7,
 2.45+jumpY,
@@ -479,8 +478,8 @@ let p=s.from.clone(),v=s.vel.clone();
 let pos=trajGeo.attributes.position.array;
 for(let i=0;i<42;i++){
 pos[i*3]=p.x;pos[i*3+1]=Math.max(.15,p.y);pos[i*3+2]=p.z;
-v.y-=20*.09;
-p.add(v.clone().multiplyScalar(.09));
+v.y-=20*.08;
+p.add(v.clone().multiplyScalar(.08));
 if(p.y<.15)p.y=.15;
 }
 trajGeo.attributes.position.needsUpdate=true;
