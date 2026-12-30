@@ -69,7 +69,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V29</div></div>
+<div style="color:#ffb300;font-weight:bold">V30</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -126,7 +126,6 @@ mm.fillStyle='#c08b4e';[[20,52],[66,24],[96,44]].forEach(p=>mm.fillRect(p[0],p[1
 mm.fillStyle='#fff';mm.font='bold 10px Arial';mm.fillText('A',8,16);mm.fillText('B',102,94);
 function mapX(x){return (x+50)/100*118}
 function mapY(z){return (z+38)/76*104}
-/* enemy map me nahi dikhega, suspense rahega */
 let px=mapX(player.position.x),py=mapY(player.position.z);
 let ang=Math.atan2(Math.cos(yaw),Math.sin(yaw));
 mm.save();mm.translate(px,py);mm.rotate(ang);
@@ -277,7 +276,6 @@ let g=new THREE.Group();let parts={};
 let skin=0xc98d5f,olive=shirt,dark=0x2b332a;
 box(.72,1.02,.44,shirt,0,1.44,0,g);
 box(.78,.92,.56,vestTex,0,1.5,0,g);
-/* team ka rang aage peeche saaf dikhega */
 box(.8,.72,.07,shirt,0,1.55,-.32,g);
 box(.8,.72,.07,shirt,0,1.55,.32,g);
 box(.62,.1,.07,dark,0,1.78,-.37,g);
@@ -376,7 +374,7 @@ let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
 let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0,redScore=0;
 let playerHP=100,playerDead=false,playerRespawnAt=0,healTimer=0;
 let nadeId=null,nadeCount=5,grenades=[];
-let audioCtx=null;
+let audioCtx=null,lastStepSign=1,nextNadeTick=0;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
 sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('jump'),
 crouchBtn=document.getElementById('crouch'),scopeBtn=document.getElementById('scopeBtn'),
@@ -390,22 +388,97 @@ blueScoreEl=document.getElementById('blueScore'),redScoreEl=document.getElementB
 scopeBody=document.getElementById('scopeBody'),cross=document.getElementById('cross');
 function showAmmo(){ammoText.innerText=ammo+' / '+reserve}
 function showHP(){hpText.innerText=Math.max(0,playerHP);hpBar.style.width=Math.max(0,playerHP)+'%'}
-function noiseSound(dur,freq,vol){
+/* ===== GAME SOUND ===== */
+function ac(){
 try{
 if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-let len=audioCtx.sampleRate*dur;
-let buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+if(audioCtx.state==='suspended')audioCtx.resume();
+return audioCtx;
+}catch(e){return null}
+}
+function burst(dur,type,f1,f2,vol,delay){
+let a=ac();if(!a)return;
+let t=a.currentTime+(delay||0);
+let len=Math.max(1,a.sampleRate*dur);
+let buf=a.createBuffer(1,len,a.sampleRate);
 let d=buf.getChannelData(0);
 for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
-let src=audioCtx.createBufferSource();src.buffer=buf;
-let f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;
-let gn=audioCtx.createGain();gn.gain.value=vol;
-src.connect(f);f.connect(gn);gn.connect(audioCtx.destination);src.start();
-}catch(e){}
+let src=a.createBufferSource();src.buffer=buf;
+let f=a.createBiquadFilter();f.type=type;
+f.frequency.setValueAtTime(f1,t);
+f.frequency.exponentialRampToValueAtTime(Math.max(30,f2),t+dur);
+let g=a.createGain();
+g.gain.setValueAtTime(vol,t);
+g.gain.exponentialRampToValueAtTime(.001,t+dur);
+src.connect(f);f.connect(g);g.connect(a.destination);
+src.start(t);
+}
+function tone(f1,f2,dur,type,vol,delay){
+let a=ac();if(!a)return;
+let t=a.currentTime+(delay||0);
+let o=a.createOscillator();o.type=type;
+o.frequency.setValueAtTime(f1,t);
+o.frequency.exponentialRampToValueAtTime(Math.max(25,f2),t+dur);
+let g=a.createGain();
+g.gain.setValueAtTime(vol,t);
+g.gain.exponentialRampToValueAtTime(.001,t+dur);
+o.connect(g);g.connect(a.destination);
+o.start(t);o.stop(t+dur+.02);
+}
+function gunSound(){
+burst(.09,'highpass',900,2500,.9,0);
+burst(.14,'lowpass',3200,300,.95,0);
+tone(150,45,.11,'triangle',.85,0);
+burst(.22,'lowpass',900,120,.22,.03);
+}
+function stepSound(fast){
+burst(.09,'lowpass',fast?650:480,120,fast?.5:.32,0);
+tone(fast?95:80,45,.07,'sine',fast?.3:.18,0);
+}
+function jumpSound(){
+burst(.18,'bandpass',500,1400,.35,0);
+tone(220,330,.14,'sine',.12,0);
+}
+function landSound(){
+burst(.12,'lowpass',500,100,.55,0);
+tone(90,40,.12,'sine',.4,0);
+}
+function scopeSound(open){
+burst(.05,'highpass',2000,4000,.4,0);
+tone(open?1400:900,open?900:600,.06,'square',.08,.02);
+burst(.05,'bandpass',2500,1200,.35,.07);
+}
+function reloadSound(){
+burst(.06,'bandpass',1800,700,.6,0);
+tone(700,350,.05,'square',.1,.02);
+burst(.08,'bandpass',900,300,.7,.32);
+burst(.06,'bandpass',2200,900,.6,.72);
+tone(500,900,.06,'square',.1,.74);
+burst(.09,'lowpass',1600,250,.85,1.08);
+tone(300,140,.08,'triangle',.35,1.1);
+}
+function pinSound(){
+tone(2600,3200,.07,'square',.12,0);
+burst(.06,'highpass',3000,5000,.4,.03);
+tone(1800,1200,.08,'square',.1,.12);
+}
+function tickSound(){
+tone(2100,2100,.04,'square',.09,0);
+}
+function throwSound(){
+burst(.32,'bandpass',600,2200,.5,0);
+burst(.25,'bandpass',1800,500,.3,.08);
+}
+function blastSound(){
+burst(.9,'lowpass',2500,45,1,0);
+tone(110,26,.85,'sine',1,0);
+burst(.5,'lowpass',700,60,.8,.05);
+burst(1.1,'lowpass',350,40,.4,.18);
 }
 function doReload(){
 if(reloading||ammo===30||reserve<=0)return;
 reloading=true;reloadBtn.classList.add('on');
+reloadSound();
 killFeed.innerHTML='Reload ho raha hai...<br><small>Ruko</small>';
 setTimeout(function(){
 let need=Math.min(30-ammo,reserve);
@@ -464,7 +537,7 @@ function shoot(){
 if(reloading||playerDead||eyeId!==null)return;
 if(ammo<=0){doReload();return}
 ammo--;showAmmo();
-noiseSound(.12,1800,.5);
+gunSound();
 flash.visible=true;flashUntil=gameTime+.05;
 recoil=Math.min(.09,recoil+.035);
 let elev=.1-pitch*.58;
@@ -549,6 +622,7 @@ if(nadeCount<=0||playerDead){
 killFeed.innerHTML='Grenade khatam 💣<br><small>Mar ke wapas aao to milenge</small>';
 return}
 nadeCount--;nadeCountEl.innerText='x'+nadeCount;
+throwSound();
 let s=nadeStart();
 let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),
 new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));
@@ -578,7 +652,7 @@ if(ok&&tmax>.02&&tmin<.98)return true;
 return false;
 }
 function explode(g){
-noiseSound(.7,380,1);
+blastSound();
 blast.position.copy(g.mesh.position);
 blast.position.y=Math.max(.6,blast.position.y);
 blast.scale.set(.5,.5,.5);
@@ -608,6 +682,7 @@ return Math.hypot(t.clientX-(r.left+r.width/2),t.clientY-(r.top+r.height/2))<r.w
 function setCrouch(v){crouched=v;crouchBtn.classList.toggle('on',crouched)}
 function setScope(v){
 scoped=v;
+scopeSound(scoped);
 scopeBtn.classList.toggle('on',scoped);
 scopeBody.style.display=scoped?'block':'none';
 cross.style.display=scoped?'none':'block';
@@ -618,6 +693,7 @@ function doJump(){
 if(!grounded||playerDead)return;
 if(crouched)setCrouch(false);
 grounded=false;vy=9.5;
+jumpSound();
 jumpBtn.classList.add('on');
 setTimeout(()=>jumpBtn.classList.remove('on'),180);
 }
@@ -628,6 +704,7 @@ joyX=Math.cos(a)*d/48;joyY=Math.sin(a)*d/48;
 stick.style.left=42+Math.cos(a)*d+'px';stick.style.top=42+Math.sin(a)*d+'px'}
 function joyReset(){joyId=null;joyX=joyY=0;stick.style.left='42px';stick.style.top='42px'}
 addEventListener('touchstart',e=>{
+ac();
 for(let t of e.changedTouches){
 let c=joyCenter();
 let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<82;
@@ -640,6 +717,7 @@ fireId=t.identifier;fireBtn.classList.add('on');
 }else if(onBtn(t,nadeBtn,12)&&nadeId===null){
 nadeId=t.identifier;nadeBtn.classList.add('on');
 traj.visible=true;handNade.visible=true;
+pinSound();nextNadeTick=gameTime+.55;
 killFeed.innerHTML='Grenade haath me 💣<br><small>Camera upar = door, neeche = paas</small>';
 }else if(onBtn(t,reloadBtn,10)){doReload();
 }else if(onBtn(t,eyeBtn,24)&&eyeId===null&&!scoped){
@@ -722,6 +800,9 @@ enemyHP=Math.min(100,enemyHP+10);
 }
 if(fireId!==null&&eyeId===null&&gameTime>=nextShot){
 shoot();nextShot=gameTime+.11;
+}
+if(nadeId!==null&&gameTime>=nextNadeTick){
+tickSound();nextNadeTick=gameTime+.55;
 }
 if(gameTime>flashUntil)flash.visible=false;
 if(gameTime>tracerUntil)tracer.material.opacity=0;
@@ -817,10 +898,15 @@ let nz=player.position.z+mz;
 if(!hit(player.position.x,nz))player.position.z=nz;
 walk+=dt*(5+speed*1.15)*(joyY>.45?-1:1);
 bob=Math.abs(Math.sin(walk))*(.05+sprintAmt*.07)*(1-crouchAmt*.6)*(1-scopeAmt*.7);
+let stepSign=Math.sin(walk)>=0?1:-1;
+if(stepSign!==lastStepSign&&grounded&&!crouched){
+lastStepSign=stepSign;
+stepSound(sprinting);
+}
 }else bob*=.8;
 if(!grounded){
 vy-=28*dt;jumpY+=vy*dt;
-if(jumpY<=0){jumpY=0;vy=0;grounded=true}
+if(jumpY<=0){jumpY=0;vy=0;grounded=true;landSound()}
 }
 player.position.y=jumpY+bob;
 body.scale.set(.88,.88-crouchAmt*.28,.88);
