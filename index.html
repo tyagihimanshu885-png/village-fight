@@ -26,11 +26,13 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 #sprint{position:absolute;left:50%;top:-26px;transform:translateX(-50%);font-size:18px;opacity:.35}
 .btn{position:absolute;border-radius:50%;background:#2229;border:2px solid #fff5;display:flex;align-items:center;justify-content:center}
 #fire{right:24px;bottom:118px;width:104px;height:104px;font-size:64px;color:#ff2a1e;border-color:#fff7;background:#3338}
+#fire.on{background:#ff2a1e55;transform:scale(.94)}
 #jump{right:14px;bottom:96px;width:48px;height:48px;font-size:24px}
 #jump.on{background:#ffb300aa;transform:scale(.92)}
 #crouch{right:74px;bottom:86px;width:52px;height:52px;font-size:24px}
 #crouch.on{background:#ffb300aa;border-color:#ffb300}
 #reload{right:142px;bottom:118px;width:76px;height:76px;font-size:40px}
+#reload.on{background:#ffb300aa;border-color:#ffb300}
 #scopeBtn{right:150px;bottom:208px;width:64px;height:64px;font-size:15px;font-weight:bold;flex-direction:column;line-height:1.1}
 #scopeBtn.on{background:#ffb300aa;border-color:#ffb300;color:#111}
 #eyeBtn{left:198px;bottom:216px;width:42px;height:42px;background:#2227}
@@ -60,13 +62,13 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V2</div></div>
+<div style="color:#ffb300;font-weight:bold">V3</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
 <div id="mini"><canvas id="mm" width="118" height="104"></canvas><br>WAREHOUSE</div>
 <div class="btn" id="pause">❚❚</div>
-<div id="score"><span style="color:#6db3ff">BLUE</span> <b>3</b> &nbsp;03:47&nbsp; <b>2</b> <span style="color:#ff7b6b">RED</span><br><small>TDM - WAREHOUSE</small></div>
+<div id="score"><span style="color:#6db3ff">BLUE</span> <b id="blueScore">0</b> &nbsp;03:47&nbsp; <b>0</b> <span style="color:#ff7b6b">RED</span><br><small>TDM - WAREHOUSE</small></div>
 <div id="cross">⌖</div>
 <div id="joy"><div id="sprint">🏃</div><div id="stick"></div></div>
 <div class="btn" id="eyeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M2 12c3-5 6.5-7.5 10-7.5S19 7 22 12c-3 5-6.5 7.5-10 7.5S5 17 2 12z"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="none"/></svg></div>
@@ -74,8 +76,8 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <div class="btn" id="fire">◎</div><div class="btn" id="reload">🖊️</div>
 <div class="btn" id="crouch">🧎</div><div class="btn" id="jump">⬆</div>
 <div id="hp"><span style="color:#5f5">✚ 100</span> <span style="color:#5af">🛡 50</span> <i><b></b></i><br><small>HP</small></div>
-<div id="kill">You [AK-47] Enemy 💀<br><small>Enemy eliminated +100</small></div>
-<div id="ammo">30 / 120<br><small style="font-size:12px">AUTO 🔫</small></div>
+<div id="kill">Enemy saamne hai<br><small>Fire dabao 🔫</small></div>
+<div id="ammo"><span id="ammoText">30 / 120</span><br><small style="font-size:12px">AUTO 🔫</small></div>
 </div>
 <script>
 let started=false;
@@ -304,6 +306,11 @@ let soldier=makeSoldier(0x46523e);
 let body=soldier.group;player.add(body);
 let armL=soldier.parts.armL,armR=soldier.parts.armR,
 legL=soldier.parts.legL,legR=soldier.parts.legR,gun=soldier.parts.gun;
+/* banduk ke munh ki aag */
+let flash=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),
+new THREE.MeshBasicMaterial({color:0xffc233}));
+flash.position.set(0,.03,1.6);flash.scale.set(1,1,2.2);
+flash.visible=false;gun.add(flash);
 let enemySoldier=makeSoldier(0x33415c);
 let enemy=enemySoldier.group;
 enemy.scale.set(.88,.88,.88);
@@ -317,8 +324,13 @@ g.fillStyle='#ff2a1e';g.fillText('Enemy',128,110);
 g.fillRect(48,132,160,12)});
 let label=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex,transparent:true}));
 label.scale.set(3.4,3.4,1);label.position.set(10,3.7,-4);scene.add(label);
+/* goli ki lakeer */
+let tracerGeo=new THREE.BufferGeometry();
+tracerGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+let tracer=new THREE.Line(tracerGeo,new THREE.LineBasicMaterial({color:0xffe082,transparent:true,opacity:0}));
+tracer.frustumCulled=false;scene.add(tracer);
 scene.children.forEach(function(child){
-if(child===player)return;
+if(child===player||child===enemy||child===label||child===tracer)return;
 child.traverse(function(o){o.updateMatrix();o.matrixAutoUpdate=false});
 });
 let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
@@ -327,11 +339,90 @@ let faceYaw=yaw,sprintAmt=0,bob=0;
 let jumpY=0,vy=0,grounded=true;
 let crouched=false,crouchAmt=0;
 let scoped=false,scopeAmt=0;
+/* goli wala hisaab */
+let fireId=null,ammo=30,reserve=120,reloading=false;
+let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
+let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0;
+let audioCtx=null;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
 sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('jump'),
 crouchBtn=document.getElementById('crouch'),scopeBtn=document.getElementById('scopeBtn'),
-eyeBtn=document.getElementById('eyeBtn'),
+eyeBtn=document.getElementById('eyeBtn'),fireBtn=document.getElementById('fire'),
+reloadBtn=document.getElementById('reload'),
+ammoText=document.getElementById('ammoText'),killFeed=document.getElementById('kill'),
+blueScoreEl=document.getElementById('blueScore'),
 scopeBody=document.getElementById('scopeBody'),cross=document.getElementById('cross');
+function showAmmo(){ammoText.innerText=ammo+' / '+reserve}
+function shotSound(){
+try{
+if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+let len=audioCtx.sampleRate*.12;
+let buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+let d=buf.getChannelData(0);
+for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+let src=audioCtx.createBufferSource();src.buffer=buf;
+let f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;
+let gn=audioCtx.createGain();gn.gain.value=.5;
+src.connect(f);f.connect(gn);gn.connect(audioCtx.destination);src.start();
+}catch(e){}
+}
+function doReload(){
+if(reloading||ammo===30||reserve<=0)return;
+reloading=true;reloadBtn.classList.add('on');
+killFeed.innerHTML='Reload ho raha hai...<br><small>Ruko</small>';
+setTimeout(function(){
+let need=Math.min(30-ammo,reserve);
+ammo+=need;reserve-=need;reloading=false;
+reloadBtn.classList.remove('on');showAmmo();
+killFeed.innerHTML='Banduk taiyaar 🔫<br><small>Fire dabao</small>';
+},1500);
+}
+function shoot(){
+if(reloading)return;
+if(ammo<=0){doReload();return}
+ammo--;showAmmo();
+shotSound();
+flash.visible=true;flashUntil=gameTime+.05;
+recoil=Math.min(.09,recoil+.035);
+let spread=scoped?.002:.012;
+let sy=yaw+(Math.random()-.5)*spread*2;
+let sp=(pitch-.1)+(Math.random()-.5)*spread*2;
+let dir=new THREE.Vector3(Math.sin(sy)*Math.cos(sp),-Math.sin(sp),Math.cos(sy)*Math.cos(sp));
+let origin=new THREE.Vector3(player.position.x,1.7+jumpY,player.position.z);
+let end=origin.clone().add(dir.clone().multiplyScalar(90));
+if(!enemyDead){
+let center=new THREE.Vector3(enemy.position.x,1.35,enemy.position.z);
+let toC=center.clone().sub(origin);
+let t=toC.dot(dir);
+if(t>0){
+let closest=origin.clone().add(dir.clone().multiplyScalar(t));
+let dist=closest.distanceTo(center);
+if(dist<.95){
+end=closest;
+let head=closest.y>1.95;
+enemyHP-=head?50:25;
+cross.style.color='#ff2a1e';
+setTimeout(()=>cross.style.color='#fff',90);
+label.scale.x=3.4*Math.max(0,enemyHP)/100;
+if(enemyHP<=0){
+enemyDead=true;respawnAt=gameTime+3;blueScore++;
+blueScoreEl.innerText=blueScore;
+enemy.rotation.x=-Math.PI/2;enemy.position.y=.35;
+label.visible=false;
+killFeed.innerHTML='You [AK-47] Enemy 💀<br><small>Enemy eliminated +100</small>';
+}else{
+killFeed.innerHTML=(head?'Headshot! 🎯':'Goli lagi!')+'<br><small>Enemy HP '+enemyHP+'</small>';
+}
+}
+}
+}
+let pos=tracerGeo.attributes.position.array;
+pos[0]=origin.x+dir.x*1.6;pos[1]=origin.y;pos[2]=origin.z+dir.z*1.6;
+pos[3]=end.x;pos[4]=end.y;pos[5]=end.z;
+tracerGeo.attributes.position.needsUpdate=true;
+tracer.material.opacity=.95;tracerUntil=gameTime+.07;
+if(ammo===0)doReload();
+}
 function joyCenter(){let r=joy.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
 function onBtn(t,el,pad){let r=el.getBoundingClientRect();
 return Math.hypot(t.clientX-(r.left+r.width/2),t.clientY-(r.top+r.height/2))<r.width/2+pad}
@@ -361,7 +452,10 @@ addEventListener('touchstart',e=>{
 for(let t of e.changedTouches){
 let c=joyCenter();
 let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<82;
-if(onBtn(t,eyeBtn,24)&&eyeId===null&&!scoped){
+if(onBtn(t,fireBtn,10)&&fireId===null){
+fireId=t.identifier;fireBtn.classList.add('on');
+}else if(onBtn(t,reloadBtn,10)){doReload();
+}else if(onBtn(t,eyeBtn,24)&&eyeId===null&&!scoped){
 eyeId=t.identifier;ex=t.clientX;ey=t.clientY;
 eyeBtn.classList.add('on');
 }else if(onBtn(t,scopeBtn,12)){setScope(!scoped);
@@ -389,6 +483,7 @@ lx=t.clientX;ly=t.clientY}
 function touchEnd(e){for(let t of e.changedTouches){
 if(t.identifier===joyId)joyReset();
 if(t.identifier===camId)camId=null;
+if(t.identifier===fireId){fireId=null;fireBtn.classList.remove('on')}
 if(t.identifier===eyeId){eyeId=null;eyeBtn.classList.remove('on')}}}
 addEventListener('touchend',touchEnd);
 addEventListener('touchcancel',touchEnd);
@@ -399,6 +494,7 @@ let clock=new THREE.Clock();
 let frame=0,timeSum=0,timeCount=0;
 function animate(){requestAnimationFrame(animate);
 let dt=Math.min(clock.getDelta(),.05);
+gameTime+=dt;
 frame++;
 timeSum+=dt;timeCount++;
 if(timeCount>=90){
@@ -410,6 +506,19 @@ renderer.setPixelRatio(pixelRatio);
 }
 }
 if(frame%2===0)renderer.shadowMap.needsUpdate=true;
+/* lagatar goli */
+if(fireId!==null&&gameTime>=nextShot){
+shoot();nextShot=gameTime+.11;
+}
+if(gameTime>flashUntil)flash.visible=false;
+if(gameTime>tracerUntil)tracer.material.opacity=0;
+recoil+=(0-recoil)*Math.min(1,dt*9);
+if(enemyDead&&gameTime>=respawnAt){
+enemyDead=false;enemyHP=100;
+enemy.rotation.x=0;enemy.position.y=0;
+label.visible=true;label.scale.x=3.4;
+killFeed.innerHTML='Enemy wapas aa gaya<br><small>Fire dabao 🔫</small>';
+}
 if(eyeId===null){
 freeYaw+=(0-freeYaw)*Math.min(1,dt*12);
 freePitch+=(0-freePitch)*Math.min(1,dt*12);
@@ -418,7 +527,7 @@ let mag=Math.min(1,Math.hypot(joyX,joyY));
 let moving=mag>.14;
 crouchAmt+=((crouched?1:0)-crouchAmt)*Math.min(1,dt*10);
 scopeAmt+=((scoped?1:0)-scopeAmt)*Math.min(1,dt*9);
-let sprinting=moving&&mag>.82&&!crouched&&!scoped;
+let sprinting=moving&&mag>.82&&!crouched&&!scoped&&fireId===null;
 sprintAmt+=((sprinting?1:0)-sprintAmt)*Math.min(1,dt*7);
 sprintIcon.style.opacity=sprinting?1:.35;
 let speed=0;
@@ -426,6 +535,7 @@ if(moving){
 let fwd=-joyY;
 speed=(crouched?5.4:10.8)*mag;
 if(scoped)speed*=.2;
+if(fireId!==null)speed*=.55;
 let fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
 let vx=(fx*fwd+rx*joyX),vz=(fz*fwd+rz*joyX);
 let vl=Math.hypot(vx,vz)||1;
@@ -461,12 +571,12 @@ armL.rotation.x=-1.2*(1-sprintAmt)+pump;
 armL.rotation.z=.5*(1-sprintAmt)+.08;
 armR.rotation.x=-1.45*(1-sprintAmt)-pump;
 armR.rotation.z=-.2*(1-sprintAmt)-.08;
-gun.rotation.x=sprintAmt*.75;
+gun.rotation.x=sprintAmt*.75-recoil*1.4;
 gun.position.y=1.84-sprintAmt*.3;
+gun.position.z=.48-recoil*.9;
 let camYaw=yaw+freeYaw;
-let camPitch=Math.max(-.3,Math.min(1,pitch+freePitch));
+let camPitch=Math.max(-.3,Math.min(1,pitch+freePitch-recoil));
 let camDist=3.8-scopeAmt*1.9;
-/* character right me, pehle se zyada */
 let shoulder=.8-scopeAmt*.5;
 let srx=-Math.cos(camYaw),srz=Math.sin(camYaw);
 let camLift=jumpY*.55-crouchAmt*.45;
