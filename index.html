@@ -69,7 +69,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V26</div></div>
+<div style="color:#ffb300;font-weight:bold">V27</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -118,13 +118,33 @@ function init(){
 document.getElementById('menu').style.display='none';
 document.getElementById('hud').style.display='block';
 let mm=document.getElementById('mm').getContext('2d');
+/* chhota map, tumhara nishan isme chalega */
+function drawMini(){
 mm.fillStyle='#777d84';mm.fillRect(0,0,118,104);mm.fillStyle='#9aa0a6';
 [[6,8,34,26],[48,6,28,20],[84,10,28,30],[10,44,26,34],[46,36,34,28],[88,50,24,22],[30,76,40,22]].forEach(r=>mm.fillRect(r[0],r[1],r[2],r[3]));
 mm.fillStyle='#2b4c7e';mm.fillRect(52,58,24,16);mm.fillStyle='#b03a2e';mm.fillRect(88,80,26,18);
 mm.fillStyle='#c08b4e';[[20,52],[66,24],[96,44]].forEach(p=>mm.fillRect(p[0],p[1],10,10));
-mm.fillStyle='#fff';mm.beginPath();mm.moveTo(62,46);mm.lineTo(57,56);mm.lineTo(67,56);mm.fill();
-mm.fillStyle='#f44';mm.beginPath();mm.arc(30,18,3,0,7);mm.fill();
 mm.fillStyle='#fff';mm.font='bold 10px Arial';mm.fillText('A',8,16);mm.fillText('B',102,94);
+function mapX(x){return (x+50)/100*118}
+function mapY(z){return (z+38)/76*104}
+if(typeof enemy!=='undefined'&&!enemyDead){
+mm.fillStyle='#f44';mm.beginPath();
+mm.arc(mapX(enemy.position.x),mapY(enemy.position.z),3.5,0,7);mm.fill();
+mm.strokeStyle='#fff';mm.lineWidth=1;mm.stroke();
+}
+if(typeof player!=='undefined'){
+let px=mapX(player.position.x),py=mapY(player.position.z);
+let dx=Math.sin(yaw),dy=Math.cos(yaw);
+let ang=Math.atan2(dy,dx);
+mm.save();mm.translate(px,py);mm.rotate(ang);
+mm.fillStyle='rgba(255,255,255,.35)';
+mm.beginPath();mm.moveTo(0,0);mm.lineTo(16,-7);mm.lineTo(16,7);mm.closePath();mm.fill();
+mm.fillStyle='#fff';mm.strokeStyle='#1d4e89';mm.lineWidth=1.5;
+mm.beginPath();mm.moveTo(8,0);mm.lineTo(-5,-5);mm.lineTo(-2,0);mm.lineTo(-5,5);mm.closePath();
+mm.fill();mm.stroke();mm.restore();
+}
+}
+drawMini();
 let scene=new THREE.Scene();scene.background=new THREE.Color(0x4f9fe0);
 scene.fog=new THREE.Fog(0x9fc8ea,80,180);
 let camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,300);
@@ -507,7 +527,6 @@ let dir=new THREE.Vector3(
 Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev));
 dir.y+=.65;dir.normalize();
 let power=Math.max(8,Math.min(27,22-pitch*14));
-/* grenade right hand se, peak ke saath side se fikega */
 let rx=-Math.cos(yaw),rz=Math.sin(yaw);
 let side=.5+peekAmt*.85;
 let from=new THREE.Vector3(
@@ -691,6 +710,7 @@ function animate(){requestAnimationFrame(animate);
 let dt=Math.min(clock.getDelta(),.05);
 gameTime+=dt;
 frame++;
+if(frame%6===0)drawMini();
 timeSum+=dt;timeCount++;
 if(timeCount>=90){
 let avg=timeSum/timeCount;
