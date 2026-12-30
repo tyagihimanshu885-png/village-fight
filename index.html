@@ -48,7 +48,7 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 #pause{left:14px;top:110px;width:46px;height:46px;font-weight:bold}
 #layoutBtn{left:14px;top:166px;width:46px;height:46px;font-size:20px;flex-direction:column;line-height:1}
 #layoutBtn small{font-size:7px;font-weight:bold}
-#hud.editing .btn,#hud.editing #joy{outline:2px dashed #ffb300;outline-offset:2px}
+#hud.editing .btn,#hud.editing #joy{outline:2px dashed #ffb300;outline-offset:2px;pointer-events:auto}
 #hud.editing .sel{outline:3px solid #5f5;background:#ffb30055}
 #layoutBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#111e;padding:10px 14px;border-radius:12px;pointer-events:auto;font-weight:bold}
 #layoutBar button{width:auto;padding:9px 16px;font-size:15px}
@@ -76,7 +76,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V31</div></div>
+<div style="color:#ffb300;font-weight:bold">V32</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -401,7 +401,6 @@ hpText=document.getElementById('hpText'),hpBar=document.getElementById('hpBar'),
 ammoText=document.getElementById('ammoText'),killFeed=document.getElementById('kill'),
 blueScoreEl=document.getElementById('blueScore'),redScoreEl=document.getElementById('redScore'),
 scopeBody=document.getElementById('scopeBody'),cross=document.getElementById('cross');
-/* ===== CONTROLS LAYOUT ===== */
 let layoutIds=['joy','fire','jump','crouch','reload','scopeBtn','peekL','peekR','eyeBtn','nadeBtn','pause','layoutBtn'];
 let layoutMode=false,selEl=null,dragEl=null,dragDX=0,dragDY=0;
 layoutIds.forEach(function(id){
