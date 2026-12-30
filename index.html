@@ -69,7 +69,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V28</div></div>
+<div style="color:#ffb300;font-weight:bold">V29</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -126,11 +126,7 @@ mm.fillStyle='#c08b4e';[[20,52],[66,24],[96,44]].forEach(p=>mm.fillRect(p[0],p[1
 mm.fillStyle='#fff';mm.font='bold 10px Arial';mm.fillText('A',8,16);mm.fillText('B',102,94);
 function mapX(x){return (x+50)/100*118}
 function mapY(z){return (z+38)/76*104}
-if(!enemyDead){
-mm.fillStyle='#f44';mm.beginPath();
-mm.arc(mapX(enemy.position.x),mapY(enemy.position.z),3.5,0,7);mm.fill();
-mm.strokeStyle='#fff';mm.lineWidth=1;mm.stroke();
-}
+/* enemy map me nahi dikhega, suspense rahega */
 let px=mapX(player.position.x),py=mapY(player.position.z);
 let ang=Math.atan2(Math.cos(yaw),Math.sin(yaw));
 mm.save();mm.translate(px,py);mm.rotate(ang);
@@ -278,13 +274,16 @@ g.fillStyle='#1c1c1c';g.fillRect(58,104,34,20);g.fillRect(164,104,34,20);
 g.fillStyle='#7a4a2a';g.fillRect(112,150,32,12);g.fillRect(92,196,72,14)});
 function makeSoldier(shirt){
 let g=new THREE.Group();let parts={};
-let skin=0xc98d5f,olive=0x3f4a3a,dark=0x2b332a;
+let skin=0xc98d5f,olive=shirt,dark=0x2b332a;
 box(.72,1.02,.44,shirt,0,1.44,0,g);
 box(.78,.92,.56,vestTex,0,1.5,0,g);
-box(.62,.1,.07,dark,0,1.78,-.31,g);
-box(.62,.1,.07,dark,0,1.58,-.31,g);
-box(.36,.44,.14,0x59624f,0,1.42,-.34,g);
-box(.28,.1,.06,dark,0,1.52,-.42,g);
+/* team ka rang aage peeche saaf dikhega */
+box(.8,.72,.07,shirt,0,1.55,-.32,g);
+box(.8,.72,.07,shirt,0,1.55,.32,g);
+box(.62,.1,.07,dark,0,1.78,-.37,g);
+box(.62,.1,.07,dark,0,1.58,-.37,g);
+box(.36,.44,.14,0x59624f,0,1.42,-.4,g);
+box(.28,.1,.06,dark,0,1.52,-.48,g);
 box(.78,.16,.5,0x5d4630,0,.92,0,g);
 box(.18,.12,.06,0x8a8f7a,0,.92,.27,g);
 box(.3,.42,.34,0x7a7d5e,.5,.72,-.08,g);
@@ -330,7 +329,7 @@ parts.armR.rotation.x=-1.45;parts.armR.rotation.z=.2;
 return{group:g,parts:parts};
 }
 let player=new THREE.Group();player.position.set(-34,0,0);scene.add(player);
-let soldier=makeSoldier(0x46523e);
+let soldier=makeSoldier(0x1e5eff);
 let body=soldier.group;player.add(body);
 let armL=soldier.parts.armL,armR=soldier.parts.armR,
 legL=soldier.parts.legL,legR=soldier.parts.legR,gun=soldier.parts.gun;
@@ -342,19 +341,13 @@ let handNade=new THREE.Mesh(new THREE.SphereGeometry(.26,10,8),
 new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));
 handNade.position.set(-.58,2.72,.25);
 handNade.castShadow=true;handNade.visible=false;body.add(handNade);
-let enemySoldier=makeSoldier(0x33415c);
+let enemySoldier=makeSoldier(0xe0231a);
 let enemy=enemySoldier.group;
 enemy.scale.set(.88,.88,.88);
 enemy.position.set(10,0,-4);
 enemy.rotation.y=-Math.PI/2;
 scene.add(enemy);
 addCol(10,-4,1.1,1.1,2.2,true);
-let labelTex=tex(g=>{g.clearRect(0,0,256,256);
-g.font='bold 54px Arial';g.textAlign='center';
-g.fillStyle='#ff2a1e';g.fillText('Enemy',128,110);
-g.fillRect(48,132,160,12)});
-let label=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex,transparent:true}));
-label.scale.set(3.4,3.4,1);label.position.set(10,3.7,-4);scene.add(label);
 let tracerGeo=new THREE.BufferGeometry();
 tracerGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
 let tracer=new THREE.Line(tracerGeo,new THREE.LineBasicMaterial({color:0xffe082,transparent:true,opacity:0}));
@@ -368,7 +361,7 @@ new THREE.MeshBasicMaterial({color:0xff7b1e,transparent:true,opacity:0}));
 blast.visible=false;scene.add(blast);
 let blastUntil=0;
 scene.children.forEach(function(child){
-if(child===player||child===enemy||child===label||child===tracer||child===traj||child===blast)return;
+if(child===player||child===enemy||child===tracer||child===traj||child===blast)return;
 child.traverse(function(o){o.updateMatrix();o.matrixAutoUpdate=false});
 });
 let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
@@ -424,12 +417,10 @@ killFeed.innerHTML='Banduk taiyaar 🔫<br><small>Fire dabao</small>';
 function damageEnemy(dmg,how){
 if(enemyDead)return;
 enemyHP-=dmg;
-label.scale.x=3.4*Math.max(0,enemyHP)/100;
 if(enemyHP<=0){
 enemyDead=true;respawnAt=gameTime+3;blueScore++;
 blueScoreEl.innerText=blueScore;
 enemy.rotation.x=-Math.PI/2;enemy.position.y=.35;
-label.visible=false;
 killFeed.innerHTML='You ['+how+'] Enemy 💀<br><small>Enemy eliminated +100</small>';
 }else{
 killFeed.innerHTML=how+'<br><small>Enemy HP '+enemyHP+'</small>';
@@ -727,7 +718,6 @@ setTimeout(()=>hpBar.style.background='#ddd',350);
 }
 if(!enemyDead&&enemyHP<100){
 enemyHP=Math.min(100,enemyHP+10);
-label.scale.x=3.4*enemyHP/100;
 }
 }
 if(fireId!==null&&eyeId===null&&gameTime>=nextShot){
@@ -785,7 +775,6 @@ if(gameTime>blastUntil)blast.visible=false;
 if(enemyDead&&gameTime>=respawnAt){
 enemyDead=false;enemyHP=100;
 enemy.rotation.x=0;enemy.position.y=0;
-label.visible=true;label.scale.x=3.4;
 killFeed.innerHTML='Enemy wapas aa gaya<br><small>Fire dabao 🔫</small>';
 }
 if(playerDead&&gameTime>=playerRespawnAt){
