@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V17</div></div>
+<div style="color:#ffb300;font-weight:bold">V18</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -351,7 +351,7 @@ child.traverse(function(o){o.updateMatrix();o.matrixAutoUpdate=false});
 });
 let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
 let eyeId=null,ex=0,ey=0,freeYaw=0,freePitch=0;
-let faceYaw=yaw,sprintAmt=0,bob=0;
+let faceYaw=yaw,sprintAmt=0,bob=0,turnOffset=0;
 let jumpY=0,vy=0,grounded=true;
 let crouched=false,crouchAmt=0;
 let scoped=false,scopeAmt=0;
@@ -723,7 +723,7 @@ killFeed.innerHTML='Enemy wapas aa gaya<br><small>Fire dabao 🔫</small>';
 if(playerDead&&gameTime>=playerRespawnAt){
 playerDead=false;playerHP=100;showHP();
 body.rotation.x=0;
-player.position.set(-34,0,0);yaw=Math.PI/2;
+player.position.set(-34,0,0);yaw=Math.PI/2;turnOffset=0;
 nadeCount=5;nadeCountEl.innerText='x5';
 ammo=30;reserve=120;showAmmo();
 killFeed.innerHTML='Wapas aa gaye 💪<br><small>Badla lo</small>';
@@ -762,13 +762,17 @@ if(jumpY<=0){jumpY=0;vy=0;grounded=true}
 }
 player.position.y=jumpY+bob;
 body.scale.set(.88,.88-crouchAmt*.28,.88);
-let turn=moving?-joyX*.48*(1-scopeAmt):0;
-let targetYaw=yaw+turn;
+/* joystick side me karo to bas thoda sa mudega, haath hatao to wahi rukega */
+if(moving&&!scoped){
+let wantTurn=-joyX*.22;
+turnOffset+=(wantTurn-turnOffset)*Math.min(1,dt*8);
+}
+let targetYaw=yaw+turnOffset*(1-scopeAmt);
 let diff=((targetYaw-faceYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
 faceYaw+=diff*Math.min(1,dt*10);
 player.rotation.y=faceYaw;
 if(!playerDead)body.rotation.x=.04+sprintAmt*.17+crouchAmt*.22+(!grounded?-.08:0);
-body.rotation.z=moving?joyX*.1*(1-scopeAmt):0;
+body.rotation.z=moving?joyX*.05*(1-scopeAmt):0;
 if(!grounded){legL.rotation.x=-.65;legR.rotation.x=.45;
 }else if(crouchAmt>.5&&!moving){legL.rotation.x=-1.15;legR.rotation.x=.75;
 }else{
@@ -783,7 +787,6 @@ armR.rotation.z=-.2*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75-recoil*1.4;
 gun.position.y=1.84-sprintAmt*.3;
 gun.position.z=.48-recoil*.9;
-/* camera bilkul character ke peeche, center me */
 let camYaw=yaw+freeYaw;
 let camPitch=Math.max(-.3,Math.min(1,pitch+freePitch-recoil));
 let camDist=3.8-scopeAmt*1.9;
