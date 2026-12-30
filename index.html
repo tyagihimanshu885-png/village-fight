@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V16</div></div>
+<div style="color:#ffb300;font-weight:bold">V17</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -648,7 +648,6 @@ renderer.setPixelRatio(pixelRatio);
 }
 }
 if(frame%2===0)renderer.shadowMap.needsUpdate=true;
-/* har 2 second me dono ki 10 HP khud badhegi */
 healTimer+=dt;
 if(healTimer>=2){
 healTimer=0;
@@ -784,19 +783,18 @@ armR.rotation.z=-.2*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75-recoil*1.4;
 gun.position.y=1.84-sprintAmt*.3;
 gun.position.z=.48-recoil*.9;
+/* camera bilkul character ke peeche, center me */
 let camYaw=yaw+freeYaw;
 let camPitch=Math.max(-.3,Math.min(1,pitch+freePitch-recoil));
 let camDist=3.8-scopeAmt*1.9;
-let shoulder=.8-scopeAmt*.5;
-let srx=-Math.cos(camYaw),srz=Math.sin(camYaw);
 let camLift=jumpY*.55-crouchAmt*.45;
 camera.position.set(
-player.position.x-Math.sin(camYaw)*camDist*Math.cos(camPitch)+srx*shoulder,
+player.position.x-Math.sin(camYaw)*camDist*Math.cos(camPitch),
 1.9+Math.sin(camPitch)*camDist+camLift,
-player.position.z-Math.cos(camYaw)*camDist*Math.cos(camPitch)+srz*shoulder);
+player.position.z-Math.cos(camYaw)*camDist*Math.cos(camPitch));
 camera.lookAt(
-player.position.x+Math.sin(camYaw)*3.2+srx*(.5-scopeAmt*.25),2.3+camLift,
-player.position.z+Math.cos(camYaw)*3.2+srz*(.5-scopeAmt*.25));
+player.position.x+Math.sin(camYaw)*3.2,2.3+camLift,
+player.position.z+Math.cos(camYaw)*3.2);
 if(scoped){
 scopeCam.position.copy(camera.position);
 scopeCam.quaternion.copy(camera.quaternion);
