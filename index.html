@@ -69,7 +69,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V23</div></div>
+<div style="color:#ffb300;font-weight:bold">V24</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -461,11 +461,10 @@ ammo--;showAmmo();
 noiseSound(.12,1800,.5);
 flash.visible=true;flashUntil=gameTime+.05;
 recoil=Math.min(.09,recoil+.035);
-/* peak me nishana bhi usi taraf shift hoga */
-let aimYaw=yaw-peekAmt*.08;
+/* goli screen ke center se jayegi, crosshair wahi hai */
 let elev=.1-pitch*.58;
 let dir=new THREE.Vector3(
-Math.sin(aimYaw)*Math.cos(elev),Math.sin(elev),Math.cos(aimYaw)*Math.cos(elev));
+Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev));
 let spread=scoped?.0015:.008;
 dir.x+=(Math.random()-.5)*spread;
 dir.y+=(Math.random()-.5)*spread;
@@ -473,9 +472,9 @@ dir.z+=(Math.random()-.5)*spread;
 dir.normalize();
 let rx=-Math.cos(yaw),rz=Math.sin(yaw);
 let origin=new THREE.Vector3(
-player.position.x+Math.sin(yaw)*.6+rx*peekAmt*.55,
+player.position.x+Math.sin(yaw)*.6+rx*peekAmt*.85,
 1.95+jumpY-crouchAmt*.5,
-player.position.z+Math.cos(yaw)*.6+rz*peekAmt*.55);
+player.position.z+Math.cos(yaw)*.6+rz*peekAmt*.85);
 let wallT=rayWallDist(origin,dir);
 let end=origin.clone().add(dir.clone().multiplyScalar(wallT));
 if(!enemyDead){
@@ -784,12 +783,10 @@ if(eyeId===null){
 freeYaw+=(0-freeYaw)*Math.min(1,dt*12);
 freePitch+=(0-freePitch)*Math.min(1,dt*12);
 }
-/* hold peak, chhoda to khud band */
 let peekTarget=(peekRId!==null?1:0)-(peekLId!==null?1:0);
 if(playerDead)peekTarget=0;
 peekAmt+=(peekTarget-peekAmt)*Math.min(1,dt*12);
 if(Math.abs(peekAmt)<.01&&peekTarget===0)peekAmt=0;
-cross.style.transform='translate(calc(-50% + '+(peekAmt*46)+'px),-50%)';
 let mag=Math.min(1,Math.hypot(joyX,joyY));
 let moving=mag>.14&&!playerDead;
 crouchAmt+=((crouched?1:0)-crouchAmt)*Math.min(1,dt*10);
@@ -821,7 +818,7 @@ if(jumpY<=0){jumpY=0;vy=0;grounded=true}
 }
 player.position.y=jumpY+bob;
 body.scale.set(.88,.88-crouchAmt*.28,.88);
-body.position.x=-peekAmt*.45;
+body.position.x=-peekAmt*.3;
 if(moving&&!scoped){
 let wantTurn=-joyX*.6;
 turnOffset+=(wantTurn-turnOffset)*Math.min(1,dt*12);
@@ -833,7 +830,7 @@ let diff=((targetYaw-faceYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
 faceYaw+=diff*Math.min(1,dt*14);
 player.rotation.y=faceYaw;
 if(!playerDead)body.rotation.x=.04+sprintAmt*.17+crouchAmt*.22+(!grounded?-.08:0);
-body.rotation.z=(moving?joyX*.12*(1-scopeAmt):0)+peekAmt*.42;
+body.rotation.z=(moving?joyX*.12*(1-scopeAmt):0)+peekAmt*.22;
 if(!grounded){legL.rotation.x=-.65;legR.rotation.x=.45;
 }else if(crouchAmt>.5&&!moving){legL.rotation.x=-1.15;legR.rotation.x=.75;
 }else{
@@ -853,6 +850,7 @@ let camPitch=Math.max(-.3,Math.min(1,pitch+freePitch-recoil));
 let camDist=3.8-scopeAmt*1.9;
 let camLift=jumpY*.55-crouchAmt*.45;
 let crx=-Math.cos(camYaw),crz=Math.sin(camYaw);
+/* peak me camera side me jayega, crosshair center me rahega */
 camera.position.set(
 player.position.x-Math.sin(camYaw)*camDist*Math.cos(camPitch)+crx*peekAmt*.95,
 1.9+Math.sin(camPitch)*camDist+camLift,
