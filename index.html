@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V13</div></div>
+<div style="color:#ffb300;font-weight:bold">V15</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -358,7 +358,7 @@ let scoped=false,scopeAmt=0;
 let fireId=null,ammo=30,reserve=120,reloading=false;
 let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
 let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0,redScore=0;
-let playerHP=100,playerDead=false,playerRespawnAt=0;
+let playerHP=100,playerDead=false,playerRespawnAt=0,healTimer=0;
 let nadeId=null,nadeCount=5,grenades=[];
 let audioCtx=null;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
@@ -508,11 +508,9 @@ mesh.position.copy(s.from);mesh.castShadow=true;scene.add(mesh);
 grenades.push({mesh:mesh,vel:s.vel,landedAt:0});
 killFeed.innerHTML='Grenade gaya 💣<br><small>Girne ke 2 sec baad blast</small>';
 }
-/* grenade aur bande ke beech me cover hai kya */
 function blastBlocked(from,to){
 let d=new THREE.Vector3(to.x-from.x,to.y-from.y,to.z-from.z);
 for(let c of colliders){
-/* bande ki apni jagah ko cover mat samjho */
 if(c.top<=2.21&&to.x>c.x1&&to.x<c.x2&&to.z>c.z1&&to.z<c.z2)continue;
 let tmin=0,tmax=1,ok=true;
 let mins=[c.x1,0,c.z1],maxs=[c.x2,c.top,c.z2];
@@ -650,6 +648,21 @@ renderer.setPixelRatio(pixelRatio);
 }
 }
 if(frame%2===0)renderer.shadowMap.needsUpdate=true;
+/* har 2 second me dono ki 20 HP khud badhegi */
+healTimer+=dt;
+if(healTimer>=2){
+healTimer=0;
+if(!playerDead&&playerHP<100){
+playerHP=Math.min(100,playerHP+20);
+showHP();
+hpBar.style.background='#5f5';
+setTimeout(()=>hpBar.style.background='#ddd',350);
+}
+if(!enemyDead&&enemyHP<100){
+enemyHP=Math.min(100,enemyHP+20);
+label.scale.x=3.4*enemyHP/100;
+}
+}
 if(fireId!==null&&gameTime>=nextShot){
 shoot();nextShot=gameTime+.11;
 }
