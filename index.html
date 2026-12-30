@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V6</div></div>
+<div style="color:#ffb300;font-weight:bold">V7</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -314,6 +314,11 @@ let flash=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),
 new THREE.MeshBasicMaterial({color:0xffc233}));
 flash.position.set(0,.03,1.6);flash.scale.set(1,1,2.2);
 flash.visible=false;gun.add(flash);
+/* haath me utha hua grenade */
+let handNade=new THREE.Mesh(new THREE.SphereGeometry(.26,10,8),
+new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));
+handNade.position.set(.58,2.72,.25);
+handNade.castShadow=true;handNade.visible=false;body.add(handNade);
 let enemySoldier=makeSoldier(0x33415c);
 let enemy=enemySoldier.group;
 enemy.scale.set(.88,.88,.88);
@@ -331,12 +336,10 @@ let tracerGeo=new THREE.BufferGeometry();
 tracerGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
 let tracer=new THREE.Line(tracerGeo,new THREE.LineBasicMaterial({color:0xffe082,transparent:true,opacity:0}));
 tracer.frustumCulled=false;scene.add(tracer);
-/* grenade ki trajectory, bindu wali line */
 let trajGeo=new THREE.BufferGeometry();
 trajGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(42*3),3));
 let traj=new THREE.Points(trajGeo,new THREE.PointsMaterial({color:0xffffff,size:.22,depthTest:false,transparent:true,opacity:.95}));
 traj.frustumCulled=false;traj.visible=false;scene.add(traj);
-/* blast ka gola */
 let blast=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),
 new THREE.MeshBasicMaterial({color:0xff7b1e,transparent:true,opacity:0}));
 blast.visible=false;scene.add(blast);
@@ -459,15 +462,16 @@ tracerGeo.attributes.position.needsUpdate=true;
 tracer.material.opacity=.95;tracerUntil=gameTime+.07;
 if(ammo===0)doReload();
 }
-/* grenade kahan se, kis disha me jayega */
+/* upar se fenkna, camera se doori badlegi */
 function nadeStart(){
 let dir=camera.getWorldDirection(new THREE.Vector3());
-dir.y+=.38;dir.normalize();
+dir.y+=.9;dir.normalize();
+let power=Math.max(6,Math.min(20,15.5-pitch*11));
 let from=new THREE.Vector3(
 player.position.x+Math.sin(yaw)*.7,
-1.9+jumpY,
+2.45+jumpY,
 player.position.z+Math.cos(yaw)*.7);
-return{from:from,vel:dir.multiplyScalar(17)};
+return{from:from,vel:dir.multiplyScalar(power)};
 }
 function updateTraj(){
 let s=nadeStart();
@@ -501,7 +505,6 @@ blast.scale.set(.5,.5,.5);
 blast.material.opacity=.9;blast.visible=true;
 blastUntil=gameTime+.45;
 let gp=g.mesh.position;
-/* 1 meter andar 100, 1 se 2 meter 40, usse door kuch nahi */
 function dmgFor(dist){return dist<=1?100:(dist<=2?40:0)}
 let eDist=Math.hypot(enemy.position.x-gp.x,enemy.position.z-gp.z);
 let pDist=Math.hypot(player.position.x-gp.x,player.position.z-gp.z);
@@ -521,7 +524,7 @@ scoped=v;
 scopeBtn.classList.toggle('on',scoped);
 scopeBody.style.display=scoped?'block':'none';
 cross.style.display=scoped?'none':'block';
-body.visible=!scoped&&!playerDead;
+body.visible=!scoped;
 if(scoped){freeYaw=0;freePitch=0}
 }
 function doJump(){
@@ -544,7 +547,9 @@ let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<82;
 if(onBtn(t,fireBtn,10)&&fireId===null){
 fireId=t.identifier;fireBtn.classList.add('on');
 }else if(onBtn(t,nadeBtn,12)&&nadeId===null){
-nadeId=t.identifier;nadeBtn.classList.add('on');traj.visible=true;
+nadeId=t.identifier;nadeBtn.classList.add('on');
+traj.visible=true;handNade.visible=true;
+killFeed.innerHTML='Grenade haath me 💣<br><small>Camera upar = door, neeche = paas</small>';
 }else if(onBtn(t,reloadBtn,10)){doReload();
 }else if(onBtn(t,eyeBtn,24)&&eyeId===null&&!scoped){
 eyeId=t.identifier;ex=t.clientX;ey=t.clientY;
@@ -576,7 +581,8 @@ if(t.identifier===joyId)joyReset();
 if(t.identifier===camId)camId=null;
 if(t.identifier===fireId){fireId=null;fireBtn.classList.remove('on')}
 if(t.identifier===nadeId){
-nadeId=null;nadeBtn.classList.remove('on');traj.visible=false;
+nadeId=null;nadeBtn.classList.remove('on');
+traj.visible=false;handNade.visible=false;
 throwNade();
 }
 if(t.identifier===eyeId){eyeId=null;eyeBtn.classList.remove('on')}}}
@@ -608,7 +614,6 @@ if(gameTime>flashUntil)flash.visible=false;
 if(gameTime>tracerUntil)tracer.material.opacity=0;
 recoil+=(0-recoil)*Math.min(1,dt*9);
 if(nadeId!==null)updateTraj();
-/* grenade ki udaan, uchhal aur blast */
 for(let i=grenades.length-1;i>=0;i--){
 let g=grenades[i];
 g.vel.y-=20*dt;
@@ -700,7 +705,7 @@ legR.rotation.x=Math.sin(walk)*(.65+sprintAmt*.45)+crouchAmt*.35;
 let pump=Math.sin(walk)*.85*sprintAmt;
 armL.rotation.x=-1.2*(1-sprintAmt)+pump;
 armL.rotation.z=.5*(1-sprintAmt)+.08;
-armR.rotation.x=nadeId!==null?-2.6:(-1.45*(1-sprintAmt)-pump);
+armR.rotation.x=nadeId!==null?-2.9:(-1.45*(1-sprintAmt)-pump);
 armR.rotation.z=-.2*(1-sprintAmt)-.08;
 gun.rotation.x=sprintAmt*.75-recoil*1.4;
 gun.position.y=1.84-sprintAmt*.3;
