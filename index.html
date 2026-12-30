@@ -35,6 +35,10 @@ button{width:240px;padding:12px;font-size:19px;font-weight:bold;border:0;border-
 #reload.on{background:#ffb300aa;border-color:#ffb300}
 #scopeBtn{right:150px;bottom:208px;width:64px;height:64px;font-size:15px;font-weight:bold;flex-direction:column;line-height:1.1}
 #scopeBtn.on{background:#ffb300aa;border-color:#ffb300;color:#111}
+#peekL{right:88px;bottom:238px;width:58px;height:58px;font-size:26px;flex-direction:column;line-height:1}
+#peekR{right:18px;bottom:238px;width:58px;height:58px;font-size:26px;flex-direction:column;line-height:1}
+#peekL small,#peekR small{font-size:9px;font-weight:bold}
+#peekL.on,#peekR.on{background:#ffb300aa;border-color:#ffb300;color:#111}
 #eyeBtn{left:198px;bottom:216px;width:42px;height:42px;background:#2227}
 #eyeBtn svg{width:25px;height:25px}
 #eyeBtn.on{background:#ffb300aa;border-color:#ffb300}
@@ -65,7 +69,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V22</div></div>
+<div style="color:#ffb300;font-weight:bold">V23</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -77,6 +81,8 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <div class="btn" id="nadeBtn">💣<small id="nadeCount">x5</small></div>
 <div class="btn" id="eyeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M2 12c3-5 6.5-7.5 10-7.5S19 7 22 12c-3 5-6.5 7.5-10 7.5S5 17 2 12z"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="none"/></svg></div>
 <div class="btn" id="scopeBtn"><span style="font-size:24px">🔭</span>2X</div>
+<div class="btn" id="peekL">◀<small>PEAK</small></div>
+<div class="btn" id="peekR">▶<small>PEAK</small></div>
 <div class="btn" id="fire">◎</div><div class="btn" id="reload">🖊️</div>
 <div class="btn" id="crouch">🧎</div><div class="btn" id="jump">⬆</div>
 <div id="hp"><span style="color:#5f5">✚ <span id="hpText">100</span></span> <span style="color:#5af">🛡 50</span> <i><b id="hpBar"></b></i><br><small>HP</small></div>
@@ -353,6 +359,7 @@ child.traverse(function(o){o.updateMatrix();o.matrixAutoUpdate=false});
 let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
 let eyeId=null,ex=0,ey=0,freeYaw=0,freePitch=0;
 let faceYaw=yaw,sprintAmt=0,bob=0,turnOffset=0;
+let peekLId=null,peekRId=null,peekAmt=0;
 let jumpY=0,vy=0,grounded=true;
 let crouched=false,crouchAmt=0;
 let scoped=false,scopeAmt=0;
@@ -367,6 +374,7 @@ sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('ju
 crouchBtn=document.getElementById('crouch'),scopeBtn=document.getElementById('scopeBtn'),
 eyeBtn=document.getElementById('eyeBtn'),fireBtn=document.getElementById('fire'),
 reloadBtn=document.getElementById('reload'),nadeBtn=document.getElementById('nadeBtn'),
+peekLBtn=document.getElementById('peekL'),peekRBtn=document.getElementById('peekR'),
 nadeCountEl=document.getElementById('nadeCount'),
 hpText=document.getElementById('hpText'),hpBar=document.getElementById('hpBar'),
 ammoText=document.getElementById('ammoText'),killFeed=document.getElementById('kill'),
@@ -447,26 +455,27 @@ if(ok&&tmin>.1&&tmin<best)best=tmin;
 return best;
 }
 function shoot(){
-/* eye button dabaye hue goli nahi chalegi */
 if(reloading||playerDead||eyeId!==null)return;
 if(ammo<=0){doReload();return}
 ammo--;showAmmo();
 noiseSound(.12,1800,.5);
 flash.visible=true;flashUntil=gameTime+.05;
 recoil=Math.min(.09,recoil+.035);
-/* goli character ke saamne jayegi, camera ke peeche nahi */
+/* peak me nishana bhi usi taraf shift hoga */
+let aimYaw=yaw-peekAmt*.08;
 let elev=.1-pitch*.58;
 let dir=new THREE.Vector3(
-Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev));
+Math.sin(aimYaw)*Math.cos(elev),Math.sin(elev),Math.cos(aimYaw)*Math.cos(elev));
 let spread=scoped?.0015:.008;
 dir.x+=(Math.random()-.5)*spread;
 dir.y+=(Math.random()-.5)*spread;
 dir.z+=(Math.random()-.5)*spread;
 dir.normalize();
+let rx=-Math.cos(yaw),rz=Math.sin(yaw);
 let origin=new THREE.Vector3(
-player.position.x+Math.sin(yaw)*.6,
+player.position.x+Math.sin(yaw)*.6+rx*peekAmt*.55,
 1.95+jumpY-crouchAmt*.5,
-player.position.z+Math.cos(yaw)*.6);
+player.position.z+Math.cos(yaw)*.6+rz*peekAmt*.55);
 let wallT=rayWallDist(origin,dir);
 let end=origin.clone().add(dir.clone().multiplyScalar(wallT));
 if(!enemyDead){
@@ -616,7 +625,11 @@ addEventListener('touchstart',e=>{
 for(let t of e.changedTouches){
 let c=joyCenter();
 let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<82;
-if(onBtn(t,fireBtn,10)&&fireId===null){
+if(onBtn(t,peekLBtn,8)&&peekLId===null){
+peekLId=t.identifier;peekLBtn.classList.add('on');
+}else if(onBtn(t,peekRBtn,8)&&peekRId===null){
+peekRId=t.identifier;peekRBtn.classList.add('on');
+}else if(onBtn(t,fireBtn,10)&&fireId===null){
 fireId=t.identifier;fireBtn.classList.add('on');
 }else if(onBtn(t,nadeBtn,12)&&nadeId===null){
 nadeId=t.identifier;nadeBtn.classList.add('on');
@@ -652,6 +665,8 @@ lx=t.clientX;ly=t.clientY}
 function touchEnd(e){for(let t of e.changedTouches){
 if(t.identifier===joyId)joyReset();
 if(t.identifier===camId)camId=null;
+if(t.identifier===peekLId){peekLId=null;peekLBtn.classList.remove('on')}
+if(t.identifier===peekRId){peekRId=null;peekRBtn.classList.remove('on')}
 if(t.identifier===fireId){fireId=null;fireBtn.classList.remove('on')}
 if(t.identifier===nadeId){
 nadeId=null;nadeBtn.classList.remove('on');
@@ -769,6 +784,12 @@ if(eyeId===null){
 freeYaw+=(0-freeYaw)*Math.min(1,dt*12);
 freePitch+=(0-freePitch)*Math.min(1,dt*12);
 }
+/* hold peak, chhoda to khud band */
+let peekTarget=(peekRId!==null?1:0)-(peekLId!==null?1:0);
+if(playerDead)peekTarget=0;
+peekAmt+=(peekTarget-peekAmt)*Math.min(1,dt*12);
+if(Math.abs(peekAmt)<.01&&peekTarget===0)peekAmt=0;
+cross.style.transform='translate(calc(-50% + '+(peekAmt*46)+'px),-50%)';
 let mag=Math.min(1,Math.hypot(joyX,joyY));
 let moving=mag>.14&&!playerDead;
 crouchAmt+=((crouched?1:0)-crouchAmt)*Math.min(1,dt*10);
@@ -782,6 +803,7 @@ let fwd=-joyY;
 speed=(crouched?5.4:10.8)*mag;
 if(scoped)speed*=.2;
 if(fireId!==null)speed*=.55;
+if(peekAmt!==0)speed*=.6;
 let fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
 let vx=(fx*fwd+rx*joyX),vz=(fz*fwd+rz*joyX);
 let vl=Math.hypot(vx,vz)||1;
@@ -799,6 +821,7 @@ if(jumpY<=0){jumpY=0;vy=0;grounded=true}
 }
 player.position.y=jumpY+bob;
 body.scale.set(.88,.88-crouchAmt*.28,.88);
+body.position.x=-peekAmt*.45;
 if(moving&&!scoped){
 let wantTurn=-joyX*.6;
 turnOffset+=(wantTurn-turnOffset)*Math.min(1,dt*12);
@@ -810,7 +833,7 @@ let diff=((targetYaw-faceYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
 faceYaw+=diff*Math.min(1,dt*14);
 player.rotation.y=faceYaw;
 if(!playerDead)body.rotation.x=.04+sprintAmt*.17+crouchAmt*.22+(!grounded?-.08:0);
-body.rotation.z=moving?joyX*.12*(1-scopeAmt):0;
+body.rotation.z=(moving?joyX*.12*(1-scopeAmt):0)+peekAmt*.42;
 if(!grounded){legL.rotation.x=-.65;legR.rotation.x=.45;
 }else if(crouchAmt>.5&&!moving){legL.rotation.x=-1.15;legR.rotation.x=.75;
 }else{
@@ -829,13 +852,14 @@ let camYaw=yaw+freeYaw;
 let camPitch=Math.max(-.3,Math.min(1,pitch+freePitch-recoil));
 let camDist=3.8-scopeAmt*1.9;
 let camLift=jumpY*.55-crouchAmt*.45;
+let crx=-Math.cos(camYaw),crz=Math.sin(camYaw);
 camera.position.set(
-player.position.x-Math.sin(camYaw)*camDist*Math.cos(camPitch),
+player.position.x-Math.sin(camYaw)*camDist*Math.cos(camPitch)+crx*peekAmt*.95,
 1.9+Math.sin(camPitch)*camDist+camLift,
-player.position.z-Math.cos(camYaw)*camDist*Math.cos(camPitch));
+player.position.z-Math.cos(camYaw)*camDist*Math.cos(camPitch)+crz*peekAmt*.95);
 camera.lookAt(
-player.position.x+Math.sin(camYaw)*3.2,2.3+camLift,
-player.position.z+Math.cos(camYaw)*3.2);
+player.position.x+Math.sin(camYaw)*3.2+crx*peekAmt*.95,2.3+camLift,
+player.position.z+Math.cos(camYaw)*3.2+crz*peekAmt*.95);
 if(scoped){
 scopeCam.position.copy(camera.position);
 scopeCam.quaternion.copy(camera.quaternion);
