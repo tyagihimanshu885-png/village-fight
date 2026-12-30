@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V8</div></div>
+<div style="color:#ffb300;font-weight:bold">V9</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -461,7 +461,6 @@ tracerGeo.attributes.position.needsUpdate=true;
 tracer.material.opacity=.95;tracerUntil=gameTime+.07;
 if(ammo===0)doReload();
 }
-/* door tak fenkna, camera se doori badlegi */
 function nadeStart(){
 let dir=camera.getWorldDirection(new THREE.Vector3());
 dir.y+=.65;dir.normalize();
@@ -504,7 +503,8 @@ blast.scale.set(.5,.5,.5);
 blast.material.opacity=.9;blast.visible=true;
 blastUntil=gameTime+.45;
 let gp=g.mesh.position;
-function dmgFor(dist){return dist<=1?100:(dist<=2?40:0)}
+/* 2 meter andar 100, 2 se 4 meter 40, usse door kuch nahi */
+function dmgFor(dist){return dist<=2?100:(dist<=4?40:0)}
 let eDist=Math.hypot(enemy.position.x-gp.x,enemy.position.z-gp.z);
 let pDist=Math.hypot(player.position.x-gp.x,player.position.z-gp.z);
 let eDmg=dmgFor(eDist),pDmg=dmgFor(pDist);
