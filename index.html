@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V15</div></div>
+<div style="color:#ffb300;font-weight:bold">V16</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -648,18 +648,18 @@ renderer.setPixelRatio(pixelRatio);
 }
 }
 if(frame%2===0)renderer.shadowMap.needsUpdate=true;
-/* har 2 second me dono ki 20 HP khud badhegi */
+/* har 2 second me dono ki 10 HP khud badhegi */
 healTimer+=dt;
 if(healTimer>=2){
 healTimer=0;
 if(!playerDead&&playerHP<100){
-playerHP=Math.min(100,playerHP+20);
+playerHP=Math.min(100,playerHP+10);
 showHP();
 hpBar.style.background='#5f5';
 setTimeout(()=>hpBar.style.background='#ddd',350);
 }
 if(!enemyDead&&enemyHP<100){
-enemyHP=Math.min(100,enemyHP+20);
+enemyHP=Math.min(100,enemyHP+10);
 label.scale.x=3.4*enemyHP/100;
 }
 }
