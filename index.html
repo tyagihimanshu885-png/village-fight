@@ -77,7 +77,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
 <div id="load"></div>
-<div style="color:#ffb300;font-weight:bold">V36</div></div>
+<div style="color:#ffb300;font-weight:bold">V37</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -404,7 +404,7 @@ let fireId=null,ammo=30,reserve=120,reloading=false;
 let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
 let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0,redScore=0;
 let playerHP=100,playerDead=false,playerRespawnAt=0,healTimer=0;
-let nadeId=null,nadeCount=5,grenades=[];
+let nadeEquipped=false,nadeCount=5,grenades=[];
 let audioCtx=null,lastStepSign=1,nextNadeTick=0;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
 sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('jump'),
@@ -480,6 +480,15 @@ if(selEl===joy)joyReset();
 });
 function showAmmo(){ammoText.innerText=ammo+' / '+reserve}
 function showHP(){hpText.innerText=Math.max(0,playerHP);hpBar.style.width=Math.max(0,playerHP)+'%'}
+function setNadeEquip(v){
+nadeEquipped=v;
+handNade.visible=v;
+traj.visible=v;
+gun.visible=!v;
+nadeBtn.classList.toggle('on',v);
+fireBtn.innerText=v?'💣':'◎';
+fireBtn.style.fontSize=v?'44px':'';
+}
 function ac(){
 try{
 if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
@@ -565,7 +574,7 @@ burst(.5,'lowpass',700,60,.8,.05);
 burst(1.1,'lowpass',350,40,.4,.18);
 }
 function doReload(){
-if(reloading||ammo===30||reserve<=0)return;
+if(reloading||ammo===30||reserve<=0||nadeEquipped)return;
 reloading=true;reloadBtn.classList.add('on');
 reloadSound();
 killFeed.innerHTML='Reload ho raha hai...<br><small>Ruko</small>';
@@ -595,6 +604,7 @@ if(playerHP<=0){
 playerDead=true;playerRespawnAt=gameTime+3;redScore++;
 redScoreEl.innerText=redScore;
 body.rotation.x=-Math.PI/2;
+setNadeEquip(false);
 killFeed.innerHTML='Tum mar gaye 💀<br><small>3 second me wapas</small>';
 }else{
 killFeed.innerHTML='Tumhe blast laga! 💥<br><small>HP '+playerHP+'</small>';
@@ -623,7 +633,7 @@ if(ok&&tmin>.1&&tmin<best)best=tmin;
 return best;
 }
 function shoot(){
-if(reloading||playerDead||eyeId!==null)return;
+if(reloading||playerDead||eyeId!==null||nadeEquipped)return;
 if(ammo<=0){doReload();return}
 ammo--;showAmmo();
 gunSound();
@@ -770,6 +780,7 @@ function onBtn(t,el,pad){let r=el.getBoundingClientRect();
 return Math.hypot(t.clientX-(r.left+r.width/2),t.clientY-(r.top+r.height/2))<r.width/2+pad}
 function setCrouch(v){crouched=v;crouchBtn.classList.toggle('on',crouched)}
 function setScope(v){
+if(nadeEquipped&&v)return;
 scoped=v;
 scopeSound(scoped);
 scopeBtn.classList.toggle('on',scoped);
@@ -829,12 +840,24 @@ peekLX=t.clientX;peekLY=t.clientY;
 peekRId=t.identifier;peekRBtn.classList.add('on');
 peekRX=t.clientX;peekRY=t.clientY;
 }else if(onBtn(t,fireBtn,10)&&fireId===null){
+if(nadeEquipped){
+throwNade();
+setNadeEquip(false);
+}else{
 fireId=t.identifier;fireBtn.classList.add('on');
-}else if(onBtn(t,nadeBtn,12)&&nadeId===null){
-nadeId=t.identifier;nadeBtn.classList.add('on');
-traj.visible=true;handNade.visible=true;
+}
+}else if(onBtn(t,nadeBtn,12)){
+if(nadeEquipped){
+setNadeEquip(false);
+killFeed.innerHTML='Grenade wapas rakh liya<br><small>Banduk haath me 🔫</small>';
+}else if(nadeCount>0&&!playerDead){
+if(scoped)setScope(false);
+setNadeEquip(true);
 pinSound();nextNadeTick=gameTime+.55;
-killFeed.innerHTML='Grenade haath me 💣<br><small>Camera upar = door, neeche = paas</small>';
+killFeed.innerHTML='Grenade haath me 💣<br><small>Fire button se fiko, dobara grenade dabao to wapas</small>';
+}else{
+killFeed.innerHTML='Grenade khatam 💣<br><small>Mar ke wapas aao to milenge</small>';
+}
 }else if(onBtn(t,reloadBtn,10)){doReload();
 }else if(onBtn(t,eyeBtn,24)&&eyeId===null&&!scoped){
 eyeId=t.identifier;ex=t.clientX;ey=t.clientY;
@@ -890,11 +913,6 @@ if(t.identifier===camId)camId=null;
 if(t.identifier===peekLId){peekLId=null;peekLBtn.classList.remove('on')}
 if(t.identifier===peekRId){peekRId=null;peekRBtn.classList.remove('on')}
 if(t.identifier===fireId){fireId=null;fireBtn.classList.remove('on')}
-if(t.identifier===nadeId){
-nadeId=null;nadeBtn.classList.remove('on');
-traj.visible=false;handNade.visible=false;
-throwNade();
-}
 if(t.identifier===eyeId){
 eyeId=null;eyeBtn.classList.remove('on');
 if(!scoped)cross.style.display='block';
@@ -939,13 +957,13 @@ enemyHP=Math.min(100,enemyHP+10);
 if(!layoutMode&&fireId!==null&&eyeId===null&&gameTime>=nextShot){
 shoot();nextShot=gameTime+.11;
 }
-if(nadeId!==null&&gameTime>=nextNadeTick){
+if(nadeEquipped&&gameTime>=nextNadeTick){
 tickSound();nextNadeTick=gameTime+.55;
 }
 if(gameTime>flashUntil)flash.visible=false;
 if(gameTime>tracerUntil)tracer.material.opacity=0;
 recoil+=(0-recoil)*Math.min(1,dt*9);
-if(nadeId!==null)updateTraj();
+if(nadeEquipped)updateTraj();
 for(let i=grenades.length-1;i>=0;i--){
 let g=grenades[i];
 let prev=g.mesh.position.clone();
@@ -999,6 +1017,7 @@ killFeed.innerHTML='Enemy wapas aa gaya<br><small>Fire dabao 🔫</small>';
 if(playerDead&&gameTime>=playerRespawnAt){
 playerDead=false;playerHP=100;showHP();
 body.rotation.x=0;
+setNadeEquip(false);
 player.position.set(-34,0,0);yaw=Math.PI/2;turnOffset=0;
 nadeCount=5;nadeCountEl.innerText='x5';
 ammo=30;reserve=120;showAmmo();
@@ -1016,7 +1035,7 @@ let mag=Math.min(1,Math.hypot(joyX,joyY));
 let moving=mag>.14&&!playerDead&&!layoutMode;
 crouchAmt+=((crouched?1:0)-crouchAmt)*Math.min(1,dt*10);
 scopeAmt+=((scoped?1:0)-scopeAmt)*Math.min(1,dt*9);
-let sprinting=moving&&mag>.82&&!crouched&&!scoped&&fireId===null;
+let sprinting=moving&&mag>.82&&!crouched&&!scoped&&fireId===null&&!nadeEquipped;
 sprintAmt+=((sprinting?1:0)-sprintAmt)*Math.min(1,dt*7);
 sprintIcon.style.opacity=sprinting?1:.35;
 let speed=0;
@@ -1070,7 +1089,7 @@ legR.rotation.x=Math.sin(walk)*(.65+sprintAmt*.45)+crouchAmt*.35;
 let pump=Math.sin(walk)*.85*sprintAmt;
 armL.rotation.x=-1.2*(1-sprintAmt)+pump;
 armL.rotation.z=-.5*(1-sprintAmt)-.08;
-armR.rotation.x=nadeId!==null?-2.9:(-1.45*(1-sprintAmt)-pump);
+armR.rotation.x=nadeEquipped?-2.9:(-1.45*(1-sprintAmt)-pump);
 armR.rotation.z=.2*(1-sprintAmt)+.08;
 gun.rotation.x=sprintAmt*.75-recoil*1.4;
 gun.position.y=1.84-sprintAmt*.3;
