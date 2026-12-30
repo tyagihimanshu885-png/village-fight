@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V19</div></div>
+<div style="color:#ffb300;font-weight:bold">V20</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -742,7 +742,6 @@ sprintIcon.style.opacity=sprinting?1:.35;
 let speed=0;
 if(moving){
 let fwd=-joyY;
-/* left right dono ki speed same, isse zyada nahi */
 speed=(crouched?5.4:10.8)*mag;
 if(scoped)speed*=.2;
 if(fireId!==null)speed*=.55;
@@ -763,19 +762,19 @@ if(jumpY<=0){jumpY=0;vy=0;grounded=true}
 }
 player.position.y=jumpY+bob;
 body.scale.set(.88,.88-crouchAmt*.28,.88);
-/* bhagte time thoda sa mudega, rukte hi face saamne aur camera center */
+/* side bhago to saaf mudega, rukte hi face saamne */
 if(moving&&!scoped){
-let wantTurn=-joyX*.22;
-turnOffset+=(wantTurn-turnOffset)*Math.min(1,dt*8);
+let wantTurn=-joyX*.6;
+turnOffset+=(wantTurn-turnOffset)*Math.min(1,dt*12);
 }else{
-turnOffset+=(0-turnOffset)*Math.min(1,dt*7);
+turnOffset+=(0-turnOffset)*Math.min(1,dt*10);
 }
 let targetYaw=yaw+turnOffset*(1-scopeAmt);
 let diff=((targetYaw-faceYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
-faceYaw+=diff*Math.min(1,dt*10);
+faceYaw+=diff*Math.min(1,dt*14);
 player.rotation.y=faceYaw;
 if(!playerDead)body.rotation.x=.04+sprintAmt*.17+crouchAmt*.22+(!grounded?-.08:0);
-body.rotation.z=moving?joyX*.05*(1-scopeAmt):0;
+body.rotation.z=moving?joyX*.12*(1-scopeAmt):0;
 if(!grounded){legL.rotation.x=-.65;legR.rotation.x=.45;
 }else if(crouchAmt>.5&&!moving){legL.rotation.x=-1.15;legR.rotation.x=.75;
 }else{
