@@ -77,7 +77,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
 <div id="load"></div>
-<div style="color:#ffb300;font-weight:bold">V39</div></div>
+<div style="color:#ffb300;font-weight:bold">V40</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -96,7 +96,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <div class="btn" id="crouch">🧎</div><div class="btn" id="jump">⬆</div>
 <div id="hp"><span style="color:#5f5">✚ <span id="hpText">100</span></span> <span style="color:#5af">🛡 50</span> <i><b id="hpBar"></b></i><br><small>HP</small></div>
 <div id="kill">Enemy saamne hai<br><small>Fire dabao 🔫</small></div>
-<div id="ammo"><span id="ammoText">∞ / ∞</span><br><small style="font-size:12px">AUTO 🔫</small></div>
+<div id="ammo"><span id="ammoText">30 / ∞</span><br><small style="font-size:12px">AUTO 🔫</small></div>
 <div id="layoutBar"><span id="selName">Button chuno</span>
 <span>Size</span><input id="sizeRange" type="range" min="55" max="170" value="100">
 <button id="layoutSave">💾 SAVE</button>
@@ -400,7 +400,7 @@ let peekLId=null,peekRId=null,peekAmt=0,peekLX=0,peekLY=0,peekRX=0,peekRY=0;
 let jumpY=0,vy=0,grounded=true;
 let crouched=false,crouchAmt=0;
 let scoped=false,scopeAmt=0;
-let fireId=null,fireX=0,fireY=0,ammo=30,reserve=120,reloading=false;
+let fireId=null,fireX=0,fireY=0,ammo=30,reloading=false;
 let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
 let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0,redScore=0;
 let playerHP=100,playerDead=false,playerRespawnAt=0,healTimer=0;
@@ -478,7 +478,7 @@ selEl.style.width=selEl.dataset.base*r+'px';
 selEl.style.height=selEl.dataset.baseH*r+'px';
 if(selEl===joy)joyReset();
 });
-function showAmmo(){ammoText.innerText='∞ / ∞'}
+function showAmmo(){ammoText.innerText=ammo+' / ∞'}
 function showHP(){hpText.innerText=Math.max(0,playerHP);hpBar.style.width=Math.max(0,playerHP)+'%'}
 function setNadeEquip(v){
 nadeEquipped=v;
@@ -574,15 +574,17 @@ burst(.5,'lowpass',700,60,.8,.05);
 burst(1.1,'lowpass',350,40,.4,.18);
 }
 function doReload(){
-if(reloading||nadeEquipped)return;
+if(reloading||ammo===30||nadeEquipped)return;
 reloading=true;reloadBtn.classList.add('on');
 reloadSound();
-killFeed.innerHTML='Reload ho raha hai...<br><small>Ruko</small>';
+setTimeout(reloadSound,2000);
+killFeed.innerHTML='Reload ho raha hai... ⏳<br><small>4 second ruko</small>';
 setTimeout(function(){
+ammo=30;
 reloading=false;
 reloadBtn.classList.remove('on');showAmmo();
-killFeed.innerHTML='Banduk taiyaar 🔫<br><small>Fire dabao</small>';
-},1500);
+killFeed.innerHTML='Banduk taiyaar 🔫<br><small>30 goliyaan aa gayi</small>';
+},4000);
 }
 function damageEnemy(dmg,how){
 if(enemyDead)return;
@@ -633,6 +635,8 @@ return best;
 }
 function shoot(){
 if(reloading||playerDead||eyeId!==null||nadeEquipped)return;
+if(ammo<=0){doReload();return}
+ammo--;showAmmo();
 gunSound();
 flash.visible=true;flashUntil=gameTime+.05;
 recoil=Math.min(.09,recoil+.035);
@@ -674,6 +678,7 @@ pos[0]=muzzle.x;pos[1]=muzzle.y;pos[2]=muzzle.z;
 pos[3]=end.x;pos[4]=end.y;pos[5]=end.z;
 tracerGeo.attributes.position.needsUpdate=true;
 tracer.material.opacity=.95;tracerUntil=gameTime+.07;
+if(ammo===0)doReload();
 }
 function nadeStart(){
 let elev=.1-pitch*.58;
@@ -1017,7 +1022,7 @@ body.rotation.x=0;
 setNadeEquip(false);
 player.position.set(-34,0,0);yaw=Math.PI/2;turnOffset=0;
 nadeCountEl.innerText='x∞';
-showAmmo();
+ammo=30;reloading=false;reloadBtn.classList.remove('on');showAmmo();
 killFeed.innerHTML='Wapas aa gaye 💪<br><small>Badla lo</small>';
 }
 if(eyeId===null){
