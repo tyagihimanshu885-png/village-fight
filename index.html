@@ -62,7 +62,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V3</div></div>
+<div style="color:#ffb300;font-weight:bold">V4</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -306,7 +306,6 @@ let soldier=makeSoldier(0x46523e);
 let body=soldier.group;player.add(body);
 let armL=soldier.parts.armL,armR=soldier.parts.armR,
 legL=soldier.parts.legL,legR=soldier.parts.legR,gun=soldier.parts.gun;
-/* banduk ke munh ki aag */
 let flash=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),
 new THREE.MeshBasicMaterial({color:0xffc233}));
 flash.position.set(0,.03,1.6);flash.scale.set(1,1,2.2);
@@ -324,7 +323,6 @@ g.fillStyle='#ff2a1e';g.fillText('Enemy',128,110);
 g.fillRect(48,132,160,12)});
 let label=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex,transparent:true}));
 label.scale.set(3.4,3.4,1);label.position.set(10,3.7,-4);scene.add(label);
-/* goli ki lakeer */
 let tracerGeo=new THREE.BufferGeometry();
 tracerGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
 let tracer=new THREE.Line(tracerGeo,new THREE.LineBasicMaterial({color:0xffe082,transparent:true,opacity:0}));
@@ -339,7 +337,6 @@ let faceYaw=yaw,sprintAmt=0,bob=0;
 let jumpY=0,vy=0,grounded=true;
 let crouched=false,crouchAmt=0;
 let scoped=false,scopeAmt=0;
-/* goli wala hisaab */
 let fireId=null,ammo=30,reserve=120,reloading=false;
 let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
 let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0;
@@ -384,11 +381,14 @@ ammo--;showAmmo();
 shotSound();
 flash.visible=true;flashUntil=gameTime+.05;
 recoil=Math.min(.09,recoil+.035);
-let spread=scoped?.002:.012;
-let sy=yaw+(Math.random()-.5)*spread*2;
-let sp=(pitch-.1)+(Math.random()-.5)*spread*2;
-let dir=new THREE.Vector3(Math.sin(sy)*Math.cos(sp),-Math.sin(sp),Math.cos(sy)*Math.cos(sp));
-let origin=new THREE.Vector3(player.position.x,1.7+jumpY,player.position.z);
+/* goli seedha crosshair se, camera ke beech se */
+let dir=camera.getWorldDirection(new THREE.Vector3());
+let spread=scoped?.0015:.008;
+dir.x+=(Math.random()-.5)*spread;
+dir.y+=(Math.random()-.5)*spread;
+dir.z+=(Math.random()-.5)*spread;
+dir.normalize();
+let origin=camera.position.clone();
 let end=origin.clone().add(dir.clone().multiplyScalar(90));
 if(!enemyDead){
 let center=new THREE.Vector3(enemy.position.x,1.35,enemy.position.z);
@@ -416,8 +416,11 @@ killFeed.innerHTML=(head?'Headshot! 🎯':'Goli lagi!')+'<br><small>Enemy HP '+e
 }
 }
 }
+/* lakeer banduk ke munh se shuru, crosshair wali jagah par khatam */
+let muzzle=new THREE.Vector3();
+flash.getWorldPosition(muzzle);
 let pos=tracerGeo.attributes.position.array;
-pos[0]=origin.x+dir.x*1.6;pos[1]=origin.y;pos[2]=origin.z+dir.z*1.6;
+pos[0]=muzzle.x;pos[1]=muzzle.y;pos[2]=muzzle.z;
 pos[3]=end.x;pos[4]=end.y;pos[5]=end.z;
 tracerGeo.attributes.position.needsUpdate=true;
 tracer.material.opacity=.95;tracerUntil=gameTime+.07;
@@ -506,7 +509,6 @@ renderer.setPixelRatio(pixelRatio);
 }
 }
 if(frame%2===0)renderer.shadowMap.needsUpdate=true;
-/* lagatar goli */
 if(fireId!==null&&gameTime>=nextShot){
 shoot();nextShot=gameTime+.11;
 }
