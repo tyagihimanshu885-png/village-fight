@@ -77,7 +77,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
 <div id="load"></div>
-<div style="color:#ffb300;font-weight:bold">V37</div></div>
+<div style="color:#ffb300;font-weight:bold">V38</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -400,7 +400,7 @@ let peekLId=null,peekRId=null,peekAmt=0,peekLX=0,peekLY=0,peekRX=0,peekRY=0;
 let jumpY=0,vy=0,grounded=true;
 let crouched=false,crouchAmt=0;
 let scoped=false,scopeAmt=0;
-let fireId=null,ammo=30,reserve=120,reloading=false;
+let fireId=null,fireX=0,fireY=0,ammo=30,reserve=120,reloading=false;
 let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
 let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0,redScore=0;
 let playerHP=100,playerDead=false,playerRespawnAt=0,healTimer=0;
@@ -845,6 +845,7 @@ throwNade();
 setNadeEquip(false);
 }else{
 fireId=t.identifier;fireBtn.classList.add('on');
+fireX=t.clientX;fireY=t.clientY;
 }
 }else if(onBtn(t,nadeBtn,12)){
 if(nadeEquipped){
@@ -884,7 +885,12 @@ e.preventDefault();return;
 }
 for(let t of e.changedTouches){
 let sens=scoped?.0013:.0055;
-if(t.identifier===peekLId){
+if(t.identifier===fireId){
+yaw-=(t.clientX-fireX)*sens;
+pitch=Math.max(-.35,Math.min(.9,pitch+(t.clientY-fireY)*sens*.82));
+fireX=t.clientX;fireY=t.clientY;
+}
+else if(t.identifier===peekLId){
 yaw-=(t.clientX-peekLX)*sens;
 pitch=Math.max(-.35,Math.min(.9,pitch+(t.clientY-peekLY)*sens*.82));
 peekLX=t.clientX;peekLY=t.clientY;
