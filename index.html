@@ -59,7 +59,8 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Create Room agle step me')">🏠 CREATE ROOM</button>
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
-<button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button></div>
+<button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
+<div style="color:#ffb300;font-weight:bold">V2</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -465,8 +466,8 @@ gun.position.y=1.84-sprintAmt*.3;
 let camYaw=yaw+freeYaw;
 let camPitch=Math.max(-.3,Math.min(1,pitch+freePitch));
 let camDist=3.8-scopeAmt*1.9;
-/* character thoda right me */
-let shoulder=1.2-scopeAmt*.75;
+/* character right me, pehle se zyada */
+let shoulder=.8-scopeAmt*.5;
 let srx=-Math.cos(camYaw),srz=Math.sin(camYaw);
 let camLift=jumpY*.55-crouchAmt*.45;
 camera.position.set(
@@ -474,8 +475,8 @@ player.position.x-Math.sin(camYaw)*camDist*Math.cos(camPitch)+srx*shoulder,
 1.9+Math.sin(camPitch)*camDist+camLift,
 player.position.z-Math.cos(camYaw)*camDist*Math.cos(camPitch)+srz*shoulder);
 camera.lookAt(
-player.position.x+Math.sin(camYaw)*3.2+srx*(.75-scopeAmt*.35),2.3+camLift,
-player.position.z+Math.cos(camYaw)*3.2+srz*(.75-scopeAmt*.35));
+player.position.x+Math.sin(camYaw)*3.2+srx*(.5-scopeAmt*.25),2.3+camLift,
+player.position.z+Math.cos(camYaw)*3.2+srz*(.5-scopeAmt*.25));
 if(scoped){
 scopeCam.position.copy(camera.position);
 scopeCam.quaternion.copy(camera.quaternion);
