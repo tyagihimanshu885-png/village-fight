@@ -65,7 +65,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Controls agle step me')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
-<div style="color:#ffb300;font-weight:bold">V21</div></div>
+<div style="color:#ffb300;font-weight:bold">V22</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -424,7 +424,6 @@ killFeed.innerHTML='Tum mar gaye 💀<br><small>3 second me wapas</small>';
 killFeed.innerHTML='Tumhe blast laga! 💥<br><small>HP '+playerHP+'</small>';
 }
 }
-/* goli sabse pehle kis dibbe ya diwaar se takrayegi */
 function rayWallDist(o,d){
 let best=90;
 if(d.y<-.0001)best=Math.min(best,-o.y/d.y);
@@ -448,19 +447,26 @@ if(ok&&tmin>.1&&tmin<best)best=tmin;
 return best;
 }
 function shoot(){
-if(reloading||playerDead)return;
+/* eye button dabaye hue goli nahi chalegi */
+if(reloading||playerDead||eyeId!==null)return;
 if(ammo<=0){doReload();return}
 ammo--;showAmmo();
 noiseSound(.12,1800,.5);
 flash.visible=true;flashUntil=gameTime+.05;
 recoil=Math.min(.09,recoil+.035);
-let dir=camera.getWorldDirection(new THREE.Vector3());
+/* goli character ke saamne jayegi, camera ke peeche nahi */
+let elev=.1-pitch*.58;
+let dir=new THREE.Vector3(
+Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev));
 let spread=scoped?.0015:.008;
 dir.x+=(Math.random()-.5)*spread;
 dir.y+=(Math.random()-.5)*spread;
 dir.z+=(Math.random()-.5)*spread;
 dir.normalize();
-let origin=camera.position.clone();
+let origin=new THREE.Vector3(
+player.position.x+Math.sin(yaw)*.6,
+1.95+jumpY-crouchAmt*.5,
+player.position.z+Math.cos(yaw)*.6);
 let wallT=rayWallDist(origin,dir);
 let end=origin.clone().add(dir.clone().multiplyScalar(wallT));
 if(!enemyDead){
@@ -489,7 +495,9 @@ tracer.material.opacity=.95;tracerUntil=gameTime+.07;
 if(ammo===0)doReload();
 }
 function nadeStart(){
-let dir=camera.getWorldDirection(new THREE.Vector3());
+let elev=.1-pitch*.58;
+let dir=new THREE.Vector3(
+Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev));
 dir.y+=.65;dir.normalize();
 let power=Math.max(8,Math.min(27,22-pitch*14));
 let from=new THREE.Vector3(
@@ -618,6 +626,7 @@ killFeed.innerHTML='Grenade haath me 💣<br><small>Camera upar = door, neeche =
 }else if(onBtn(t,eyeBtn,24)&&eyeId===null&&!scoped){
 eyeId=t.identifier;ex=t.clientX;ey=t.clientY;
 eyeBtn.classList.add('on');
+cross.style.display='none';
 }else if(onBtn(t,scopeBtn,12)){setScope(!scoped);
 }else if(onBtn(t,jumpBtn,12)){doJump();
 }else if(onBtn(t,crouchBtn,12)){if(grounded)setCrouch(!crouched);
@@ -649,7 +658,10 @@ nadeId=null;nadeBtn.classList.remove('on');
 traj.visible=false;handNade.visible=false;
 throwNade();
 }
-if(t.identifier===eyeId){eyeId=null;eyeBtn.classList.remove('on')}}}
+if(t.identifier===eyeId){
+eyeId=null;eyeBtn.classList.remove('on');
+if(!scoped)cross.style.display='block';
+}}}
 addEventListener('touchend',touchEnd);
 addEventListener('touchcancel',touchEnd);
 function hit(x,z){let r=.55;
@@ -687,7 +699,7 @@ enemyHP=Math.min(100,enemyHP+10);
 label.scale.x=3.4*enemyHP/100;
 }
 }
-if(fireId!==null&&gameTime>=nextShot){
+if(fireId!==null&&eyeId===null&&gameTime>=nextShot){
 shoot();nextShot=gameTime+.11;
 }
 if(gameTime>flashUntil)flash.visible=false;
