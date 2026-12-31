@@ -77,7 +77,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
 <div id="load"></div>
-<div style="color:#ffb300;font-weight:bold">V47</div></div>
+<div style="color:#ffb300;font-weight:bold">V48</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -516,7 +516,7 @@ selEl.style.height=selEl.dataset.baseH*r+'px';
 if(selEl===joy)joyReset();
 });
 function showAmmo(){ammoText.innerText=ammo+' / ∞'}
-function showHP(){hpText.innerText=Math.max(0,playerHP);hpBar.style.width=Math.max(0,playerHP)+'%'}
+function showHP(){hpText.innerText=Math.max(0,Math.ceil(playerHP));hpBar.style.width=Math.max(0,playerHP)+'%'}
 function setNadeEquip(v){
 nadeEquipped=v;
 handNade.visible=v;
@@ -657,10 +657,10 @@ b.hp-=dmg;
 if(b.hp<=0){
 b.hp=100;b.state='knocked';
 b.group.rotation.x=-Math.PI/2;b.group.position.y=.35;
-killFeed.innerHTML=b.name+' KNOCK ho gaya 🩸<br><small>Ab finish karo</small>';
+killFeed.innerHTML=b.name+' KNOCK ho gaya 🩸<br><small>HP har second 5% kam hogi</small>';
 checkRound();
 }else{
-killFeed.innerHTML=how+'<br><small>'+b.name+' HP '+b.hp+'</small>';
+killFeed.innerHTML=how+'<br><small>'+b.name+' HP '+Math.ceil(b.hp)+'</small>';
 }
 }else if(b.state==='knocked'){
 b.hp-=dmg;
@@ -669,7 +669,7 @@ b.state='finished';
 killFeed.innerHTML=b.name+' FINISH ho gaya 💀<br><small>'+how+'</small>';
 checkRound();
 }else{
-killFeed.innerHTML=b.name+' knock hai 🩸<br><small>Finish HP '+b.hp+' bacha hai</small>';
+killFeed.innerHTML=b.name+' knock hai 🩸<br><small>Finish HP '+Math.ceil(b.hp)+' bacha hai</small>';
 }
 }
 }
@@ -695,10 +695,10 @@ playerHP-=dmg;showHP();
 if(playerHP<=0){
 playerState='knocked';playerHP=100;showHP();
 playerDead=true;body.rotation.x=-Math.PI/2;setNadeEquip(false);
-killFeed.innerHTML='Tum KNOCK ho gaye 🩸<br><small>Teammate lad raha hai</small>';
+killFeed.innerHTML='Tum KNOCK ho gaye 🩸<br><small>HP har second 5% kam hogi</small>';
 checkRound();
 }else{
-killFeed.innerHTML='Tumhe blast laga! 💥<br><small>HP '+playerHP+'</small>';
+killFeed.innerHTML='Tumhe blast laga! 💥<br><small>HP '+Math.ceil(playerHP)+'</small>';
 }
 }else if(playerState==='knocked'){
 playerHP-=dmg;showHP();
@@ -719,7 +719,7 @@ body.rotation.x=-Math.PI/2;
 setNadeEquip(false);
 killFeed.innerHTML='Tum mar gaye 💀<br><small>3 second me wapas</small>';
 }else{
-killFeed.innerHTML='Tumhe blast laga! 💥<br><small>HP '+playerHP+'</small>';
+killFeed.innerHTML='Tumhe blast laga! 💥<br><small>HP '+Math.ceil(playerHP)+'</small>';
 }
 }
 function rayWallDist(o,d){
@@ -1088,6 +1088,26 @@ renderer.setPixelRatio(pixelRatio);
 }
 if(frame%2===0)renderer.shadowMap.needsUpdate=true;
 if(botsMode&&roundOver&&gameTime>=roundResetAt)resetRound();
+if(botsMode&&!roundOver){
+bots.forEach(function(b){
+if(b.state==='knocked'){
+b.hp-=5*dt;
+if(b.hp<=0){
+b.state='finished';
+killFeed.innerHTML=b.name+' FINISH ho gaya 💀<br><small>Knock HP khatam ho gayi</small>';
+checkRound();
+}
+}
+});
+if(playerState==='knocked'){
+playerHP-=5*dt;showHP();
+if(playerHP<=0){
+playerState='finished';playerHP=0;showHP();
+killFeed.innerHTML='Tum FINISH ho gaye 💀<br><small>Knock HP khatam ho gayi</small>';
+checkRound();
+}
+}
+}
 healTimer+=dt;
 if(healTimer>=2){
 healTimer=0;
