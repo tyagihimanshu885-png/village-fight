@@ -77,7 +77,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
 <div id="load"></div>
-<div style="color:#ffb300;font-weight:bold">V43</div></div>
+<div style="color:#ffb300;font-weight:bold">V44</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -366,7 +366,7 @@ parts.armL.rotation.x=-1.2;parts.armL.rotation.z=-.5;
 parts.armR.rotation.x=-1.45;parts.armR.rotation.z=.2;
 return{group:g,parts:parts};
 }
-let blueSpawn={x:-41,z:-21},redSpawn={x:41,z:21};
+let blueSpawn={x:-45.5,z:28,yaw:2.68},redSpawn={x:45.5,z:-28,yaw:-.46};
 let player=new THREE.Group();
 player.position.set(botsMode?blueSpawn.x:-34,0,botsMode?blueSpawn.z:0);
 scene.add(player);
@@ -386,20 +386,20 @@ let enemySoldier=makeSoldier(0xe0231a);
 let enemy=enemySoldier.group;
 enemy.scale.set(.88,.88,.88);
 enemy.position.set(botsMode?redSpawn.x:10,0,botsMode?redSpawn.z:-4);
-enemy.rotation.y=botsMode?Math.atan2(-redSpawn.x,-redSpawn.z):-Math.PI/2;
+enemy.rotation.y=botsMode?redSpawn.yaw:-Math.PI/2;
 scene.add(enemy);
 if(!botsMode)addCol(10,-4,1.1,1.1,2.2,true);
 let bots=[];
 if(botsMode){
 let mate=makeSoldier(0x1e5eff).group;
 mate.scale.set(.88,.88,.88);
-mate.position.set(blueSpawn.x+2.2,0,blueSpawn.z+1.2);
-mate.rotation.y=Math.atan2(-blueSpawn.x,-blueSpawn.z);
+mate.position.set(blueSpawn.x+3,0,blueSpawn.z);
+mate.rotation.y=blueSpawn.yaw;
 scene.add(mate);
 let enemy2=makeSoldier(0xe0231a).group;
 enemy2.scale.set(.88,.88,.88);
-enemy2.position.set(redSpawn.x-2.2,0,redSpawn.z-1.2);
-enemy2.rotation.y=Math.atan2(-redSpawn.x,-redSpawn.z);
+enemy2.position.set(redSpawn.x-3,0,redSpawn.z);
+enemy2.rotation.y=redSpawn.yaw;
 scene.add(enemy2);
 bots=[
 {group:mate,name:'Teammate',team:'blue',hp:100,state:'alive',
@@ -427,7 +427,7 @@ if(child===player||child===enemy||child===tracer||child===traj||child===blast)re
 if(bots.some(b=>b.group===child))return;
 child.traverse(function(o){o.updateMatrix();o.matrixAutoUpdate=false});
 });
-let yaw=botsMode?Math.atan2(-blueSpawn.x,-blueSpawn.z):Math.PI/2,
+let yaw=botsMode?blueSpawn.yaw:Math.PI/2,
 pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
 let eyeId=null,ex=0,ey=0,freeYaw=0,freePitch=0;
 let faceYaw=yaw,sprintAmt=0,bob=0,turnOffset=0;
@@ -678,7 +678,7 @@ roundOver=false;
 playerState='alive';playerDead=false;playerHP=100;showHP();
 body.rotation.x=0;setNadeEquip(false);
 player.position.set(blueSpawn.x,0,blueSpawn.z);
-yaw=Math.atan2(-blueSpawn.x,-blueSpawn.z);faceYaw=yaw;turnOffset=0;
+yaw=blueSpawn.yaw;faceYaw=yaw;turnOffset=0;
 ammo=30;reloading=false;reloadBtn.classList.remove('on');showAmmo();
 bots.forEach(function(b){
 b.hp=100;b.state='alive';
