@@ -77,7 +77,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
 <div id="load"></div>
-<div style="color:#ffb300;font-weight:bold">V45</div></div>
+<div style="color:#ffb300;font-weight:bold">V46</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -637,18 +637,17 @@ killFeed.innerHTML=how+'<br><small>Enemy HP '+enemyHP+'</small>';
 }
 function checkRound(){
 if(!botsMode||roundOver)return;
-let redLeft=bots.filter(b=>b.team==='red'&&b.state!=='finished').length;
+let redDown=bots.filter(b=>b.team==='red').every(b=>b.state!=='alive');
 let mate=bots[0];
-let blueLeft=(playerState!=='finished'?1:0)+(mate.state!=='finished'?1:0);
 let blueDown=playerState!=='alive'&&mate.state!=='alive';
-if(redLeft===0){
+if(redDown){
 roundOver=true;roundResetAt=gameTime+3;blueScore++;
 blueScoreEl.innerText=blueScore;
-killFeed.innerHTML='ROUND JEET GAYE 🏆<br><small>Score '+blueScore+' - '+redScore+', naya round ped se shuru hoga</small>';
-}else if(blueLeft===0||blueDown){
+killFeed.innerHTML='YOU WIN THIS ROUND 🏆<br><small>Score '+blueScore+' - '+redScore+', naya round ped se shuru hoga</small>';
+}else if(blueDown){
 roundOver=true;roundResetAt=gameTime+3;redScore++;
 redScoreEl.innerText=redScore;
-killFeed.innerHTML='ROUND HAAR GAYE 💀<br><small>Score '+blueScore+' - '+redScore+', naya round ped se shuru hoga</small>';
+killFeed.innerHTML='YOU LOSE THIS ROUND 💀<br><small>Score '+blueScore+' - '+redScore+', naya round ped se shuru hoga</small>';
 }
 }
 function damageBot(b,dmg,how){
@@ -659,6 +658,7 @@ if(b.hp<=0){
 b.hp=100;b.state='knocked';
 b.group.rotation.x=-Math.PI/2;b.group.position.y=.35;
 killFeed.innerHTML=b.name+' KNOCK ho gaya 🩸<br><small>Ab finish karo</small>';
+checkRound();
 }else{
 killFeed.innerHTML=how+'<br><small>'+b.name+' HP '+b.hp+'</small>';
 }
