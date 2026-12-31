@@ -70,14 +70,14 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 </style></head><body>
 <div id="rotate">📱 Phone ko tedha ghumao</div>
 <div id="menu"><h1>VILLAGE <span>FIGHT</span></h1>
-<button onclick="startGame()">▶ START TRAINING</button>
-<button onclick="startGame()">🤖 PLAY WITH BOTS</button>
+<button onclick="startGame('training')">▶ START TRAINING</button>
+<button onclick="startGame('bots')">🤖 PLAY WITH BOTS</button>
 <button onclick="alert('Create Room agle step me')">🏠 CREATE ROOM</button>
 <button onclick="alert('Join QR agle step me')">📷 JOIN</button>
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
 <div id="load"></div>
-<div style="color:#ffb300;font-weight:bold">V42</div></div>
+<div style="color:#ffb300;font-weight:bold">V43</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -103,7 +103,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button id="layoutReset" class="small">RESET</button></div>
 </div>
 <script>
-let started=false,loading=false;
+let started=false,loading=false,gameMode='training';
 function goFull(){
 try{
 let el=document.documentElement;
@@ -114,7 +114,8 @@ if(screen.orientation&&screen.orientation.lock)
 screen.orientation.lock('landscape').catch(function(){});
 }catch(e){}
 }
-function startGame(){
+function startGame(mode){
+gameMode=mode||'training';
 goFull();
 if(started||loading)return;
 loading=true;
@@ -145,6 +146,7 @@ function tex(draw,rx,ry){let c=document.createElement('canvas');c.width=c.height
 let t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
 if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry)}return t}
 function init(){
+let botsMode=gameMode==='bots';
 document.getElementById('menu').style.display='none';
 let hud=document.getElementById('hud');
 hud.style.display='block';
@@ -157,6 +159,13 @@ mm.fillStyle='#c08b4e';[[20,52],[66,24],[96,44]].forEach(p=>mm.fillRect(p[0],p[1
 mm.fillStyle='#fff';mm.font='bold 10px Arial';mm.fillText('A',8,16);mm.fillText('B',102,94);
 function mapX(x){return (x+50)/100*118}
 function mapY(z){return (z+38)/76*104}
+if(botsMode){
+bots.forEach(function(b){
+if(b.state==='finished')return;
+mm.fillStyle=b.team==='blue'?'#3d8bff':'#ff3b30';
+mm.beginPath();mm.arc(mapX(b.group.position.x),mapY(b.group.position.z),3.5,0,7);mm.fill();
+});
+}
 let px=mapX(player.position.x),py=mapY(player.position.z);
 let ang=Math.atan2(Math.cos(yaw),Math.sin(yaw));
 mm.save();mm.translate(px,py);mm.rotate(ang);
@@ -357,7 +366,10 @@ parts.armL.rotation.x=-1.2;parts.armL.rotation.z=-.5;
 parts.armR.rotation.x=-1.45;parts.armR.rotation.z=.2;
 return{group:g,parts:parts};
 }
-let player=new THREE.Group();player.position.set(-34,0,0);scene.add(player);
+let blueSpawn={x:-41,z:-21},redSpawn={x:41,z:21};
+let player=new THREE.Group();
+player.position.set(botsMode?blueSpawn.x:-34,0,botsMode?blueSpawn.z:0);
+scene.add(player);
 let soldier=makeSoldier(0x1e5eff);
 let body=soldier.group;player.add(body);
 let armL=soldier.parts.armL,armR=soldier.parts.armR,
@@ -373,10 +385,31 @@ handNade.castShadow=true;handNade.visible=false;body.add(handNade);
 let enemySoldier=makeSoldier(0xe0231a);
 let enemy=enemySoldier.group;
 enemy.scale.set(.88,.88,.88);
-enemy.position.set(10,0,-4);
-enemy.rotation.y=-Math.PI/2;
+enemy.position.set(botsMode?redSpawn.x:10,0,botsMode?redSpawn.z:-4);
+enemy.rotation.y=botsMode?Math.atan2(-redSpawn.x,-redSpawn.z):-Math.PI/2;
 scene.add(enemy);
-addCol(10,-4,1.1,1.1,2.2,true);
+if(!botsMode)addCol(10,-4,1.1,1.1,2.2,true);
+let bots=[];
+if(botsMode){
+let mate=makeSoldier(0x1e5eff).group;
+mate.scale.set(.88,.88,.88);
+mate.position.set(blueSpawn.x+2.2,0,blueSpawn.z+1.2);
+mate.rotation.y=Math.atan2(-blueSpawn.x,-blueSpawn.z);
+scene.add(mate);
+let enemy2=makeSoldier(0xe0231a).group;
+enemy2.scale.set(.88,.88,.88);
+enemy2.position.set(redSpawn.x-2.2,0,redSpawn.z-1.2);
+enemy2.rotation.y=Math.atan2(-redSpawn.x,-redSpawn.z);
+scene.add(enemy2);
+bots=[
+{group:mate,name:'Teammate',team:'blue',hp:100,state:'alive',
+sx:mate.position.x,sz:mate.position.z,syaw:mate.rotation.y},
+{group:enemy,name:'Enemy 1',team:'red',hp:100,state:'alive',
+sx:enemy.position.x,sz:enemy.position.z,syaw:enemy.rotation.y},
+{group:enemy2,name:'Enemy 2',team:'red',hp:100,state:'alive',
+sx:enemy2.position.x,sz:enemy2.position.z,syaw:enemy2.rotation.y}
+];
+}
 let tracerGeo=new THREE.BufferGeometry();
 tracerGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
 let tracer=new THREE.Line(tracerGeo,new THREE.LineBasicMaterial({color:0xffe082,transparent:true,opacity:0}));
@@ -391,9 +424,11 @@ blast.visible=false;scene.add(blast);
 let blastUntil=0;
 scene.children.forEach(function(child){
 if(child===player||child===enemy||child===tracer||child===traj||child===blast)return;
+if(bots.some(b=>b.group===child))return;
 child.traverse(function(o){o.updateMatrix();o.matrixAutoUpdate=false});
 });
-let yaw=Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
+let yaw=botsMode?Math.atan2(-blueSpawn.x,-blueSpawn.z):Math.PI/2,
+pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
 let eyeId=null,ex=0,ey=0,freeYaw=0,freePitch=0;
 let faceYaw=yaw,sprintAmt=0,bob=0,turnOffset=0;
 let peekLId=null,peekRId=null,peekAmt=0,peekLX=0,peekLY=0,peekRX=0,peekRY=0;
@@ -404,6 +439,7 @@ let fireId=null,fireX=0,fireY=0,ammo=30,reloading=false;
 let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
 let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0,redScore=0;
 let playerHP=100,playerDead=false,playerRespawnAt=0,healTimer=0;
+let playerState='alive',roundOver=false,roundResetAt=0;
 let nadeEquipped=false,grenades=[];
 let audioCtx=null,lastStepSign=1,nextNadeTick=0;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
@@ -419,6 +455,7 @@ hpText=document.getElementById('hpText'),hpBar=document.getElementById('hpBar'),
 ammoText=document.getElementById('ammoText'),killFeed=document.getElementById('kill'),
 blueScoreEl=document.getElementById('blueScore'),redScoreEl=document.getElementById('redScore'),
 scopeBody=document.getElementById('scopeBody'),cross=document.getElementById('cross');
+if(botsMode)killFeed.innerHTML='2 vs 2 match 🏆<br><small>Enemy opposite ped ke niche hai</small>';
 let layoutIds=['joy','fire','jump','crouch','reload','scopeBtn','peekL','peekR','eyeBtn','nadeBtn','pause','layoutBtn','mini','score','hp','ammo','kill'];
 let layoutMode=false,selEl=null,dragEl=null,dragDX=0,dragDY=0;
 layoutIds.forEach(function(id){
@@ -598,7 +635,81 @@ killFeed.innerHTML='You ['+how+'] Enemy 💀<br><small>Enemy eliminated +100</sm
 killFeed.innerHTML=how+'<br><small>Enemy HP '+enemyHP+'</small>';
 }
 }
+function checkRound(){
+if(!botsMode||roundOver)return;
+let redLeft=bots.filter(b=>b.team==='red'&&b.state!=='finished').length;
+let mate=bots[0];
+let blueLeft=(playerState!=='finished'?1:0)+(mate.state!=='finished'?1:0);
+let blueDown=playerState!=='alive'&&mate.state!=='alive';
+if(redLeft===0){
+roundOver=true;roundResetAt=gameTime+3;blueScore++;
+blueScoreEl.innerText=blueScore;
+killFeed.innerHTML='ROUND JEET GAYE 🏆<br><small>Score '+blueScore+' - '+redScore+', naya round ped se shuru hoga</small>';
+}else if(blueLeft===0||blueDown){
+roundOver=true;roundResetAt=gameTime+3;redScore++;
+redScoreEl.innerText=redScore;
+killFeed.innerHTML='ROUND HAAR GAYE 💀<br><small>Score '+blueScore+' - '+redScore+', naya round ped se shuru hoga</small>';
+}
+}
+function damageBot(b,dmg,how){
+if(b.state==='finished'||roundOver)return;
+if(b.state==='alive'){
+b.hp-=dmg;
+if(b.hp<=0){
+b.hp=100;b.state='knocked';
+b.group.rotation.x=-Math.PI/2;b.group.position.y=.35;
+killFeed.innerHTML=b.name+' KNOCK ho gaya 🩸<br><small>Ab finish karo</small>';
+}else{
+killFeed.innerHTML=how+'<br><small>'+b.name+' HP '+b.hp+'</small>';
+}
+}else if(b.state==='knocked'){
+b.hp-=dmg;
+if(b.hp<=0){
+b.state='finished';
+killFeed.innerHTML=b.name+' FINISH ho gaya 💀<br><small>'+how+'</small>';
+checkRound();
+}else{
+killFeed.innerHTML=b.name+' knock hai 🩸<br><small>Finish HP '+b.hp+' bacha hai</small>';
+}
+}
+}
+function resetRound(){
+roundOver=false;
+playerState='alive';playerDead=false;playerHP=100;showHP();
+body.rotation.x=0;setNadeEquip(false);
+player.position.set(blueSpawn.x,0,blueSpawn.z);
+yaw=Math.atan2(-blueSpawn.x,-blueSpawn.z);faceYaw=yaw;turnOffset=0;
+ammo=30;reloading=false;reloadBtn.classList.remove('on');showAmmo();
+bots.forEach(function(b){
+b.hp=100;b.state='alive';
+b.group.position.set(b.sx,0,b.sz);
+b.group.rotation.set(0,b.syaw,0);
+});
+killFeed.innerHTML='Naya round shuru 🏆<br><small>Dono team ped ke niche spawn ho gayi</small>';
+}
 function damagePlayer(dmg){
+if(botsMode){
+if(playerState==='finished'||roundOver)return;
+if(playerState==='alive'){
+playerHP-=dmg;showHP();
+if(playerHP<=0){
+playerState='knocked';playerHP=100;showHP();
+playerDead=true;body.rotation.x=-Math.PI/2;setNadeEquip(false);
+killFeed.innerHTML='Tum KNOCK ho gaye 🩸<br><small>Teammate lad raha hai</small>';
+checkRound();
+}else{
+killFeed.innerHTML='Tumhe blast laga! 💥<br><small>HP '+playerHP+'</small>';
+}
+}else if(playerState==='knocked'){
+playerHP-=dmg;showHP();
+if(playerHP<=0){
+playerState='finished';
+killFeed.innerHTML='Tum FINISH ho gaye 💀<br><small>Round khatam hone ka wait karo</small>';
+checkRound();
+}
+}
+return;
+}
 if(playerDead)return;
 playerHP-=dmg;showHP();
 if(playerHP<=0){
@@ -634,7 +745,7 @@ if(ok&&tmin>.1&&tmin<best)best=tmin;
 return best;
 }
 function shoot(){
-if(reloading||playerDead||eyeId!==null||nadeEquipped)return;
+if(reloading||playerDead||eyeId!==null||nadeEquipped||roundOver)return;
 if(ammo<=0){doReload();return}
 ammo--;showAmmo();
 gunSound();
@@ -655,7 +766,28 @@ player.position.x+Math.sin(yaw)*.6+rx*peekAmt*.85,
 player.position.z+Math.cos(yaw)*.6+rz*peekAmt*.85);
 let wallT=rayWallDist(origin,dir);
 let end=origin.clone().add(dir.clone().multiplyScalar(wallT));
-if(!enemyDead){
+if(botsMode){
+let bestBot=null,bestT=wallT,bestPoint=null,bestHead=false;
+bots.forEach(function(b){
+if(b.state==='finished')return;
+let cy=b.state==='knocked'?.45:1.35;
+let center=new THREE.Vector3(b.group.position.x,cy,b.group.position.z);
+let toC=center.clone().sub(origin);
+let t=toC.dot(dir);
+if(t>0&&t<bestT){
+let closest=origin.clone().add(dir.clone().multiplyScalar(t));
+if(closest.distanceTo(center)<.95){
+bestBot=b;bestT=t;bestPoint=closest;bestHead=closest.y>1.95;
+}
+}
+});
+if(bestBot){
+end=bestPoint;
+cross.style.color='#ff2a1e';
+setTimeout(()=>cross.style.color='#fff',90);
+damageBot(bestBot,bestHead?20:12,bestHead?'Headshot! 🎯':'Goli lagi!');
+}
+}else if(!enemyDead){
 let center=new THREE.Vector3(enemy.position.x,1.35,enemy.position.z);
 let toC=center.clone().sub(origin);
 let t=toC.dot(dir);
@@ -718,7 +850,7 @@ p.add(v.clone().multiplyScalar(.08));
 trajGeo.attributes.position.needsUpdate=true;
 }
 function throwNade(){
-if(playerDead)return;
+if(playerDead||roundOver)return;
 throwSound();
 let s=nadeStart();
 let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),
@@ -758,19 +890,31 @@ blastUntil=gameTime+.45;
 let gp=g.mesh.position;
 function dmgFor(dist){return dist<=3?100:(dist<=6?60:0)}
 let from=new THREE.Vector3(gp.x,gp.y+.3,gp.z);
-let eTo=new THREE.Vector3(enemy.position.x,1.2,enemy.position.z);
 let pTo=new THREE.Vector3(player.position.x,1.2+jumpY,player.position.z);
-let eDist=Math.hypot(enemy.position.x-gp.x,enemy.position.z-gp.z);
 let pDist=Math.hypot(player.position.x-gp.x,player.position.z-gp.z);
-let eDmg=dmgFor(eDist),pDmg=dmgFor(pDist);
-let eCover=eDmg>0&&blastBlocked(from,eTo);
+let pDmg=dmgFor(pDist);
 let pCover=pDmg>0&&blastBlocked(from,pTo);
-if(eCover)eDmg=0;
 if(pCover)pDmg=0;
-if(eDmg>0)damageEnemy(eDmg,'Frag Grenade 💣');
-if(pDmg>0)damagePlayer(pDmg);
-if(eDmg===0&&pDmg===0)
-killFeed.innerHTML='Blast hua 💥<br><small>'+(eCover||pCover?'Cover ke peeche bach gaya 🛡️':'Kisi ko nahi laga')+'</small>';
+let anyHit=false;
+if(botsMode){
+bots.forEach(function(b){
+if(b.state==='finished')return;
+let to=new THREE.Vector3(b.group.position.x,1.2,b.group.position.z);
+let dist=Math.hypot(b.group.position.x-gp.x,b.group.position.z-gp.z);
+let dmg=dmgFor(dist);
+if(dmg>0&&blastBlocked(from,to))dmg=0;
+if(dmg>0){anyHit=true;damageBot(b,dmg,'Frag Grenade 💣')}
+});
+}else{
+let eTo=new THREE.Vector3(enemy.position.x,1.2,enemy.position.z);
+let eDist=Math.hypot(enemy.position.x-gp.x,enemy.position.z-gp.z);
+let eDmg=dmgFor(eDist);
+if(eDmg>0&&blastBlocked(from,eTo))eDmg=0;
+if(eDmg>0){anyHit=true;damageEnemy(eDmg,'Frag Grenade 💣')}
+}
+if(pDmg>0){anyHit=true;damagePlayer(pDmg)}
+if(!anyHit)
+killFeed.innerHTML='Blast hua 💥<br><small>'+(pCover?'Cover ke peeche bach gaya 🛡️':'Kisi ko nahi laga')+'</small>';
 scene.remove(g.mesh);
 }
 function joyCenter(){let r=joy.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
@@ -943,16 +1087,17 @@ renderer.setPixelRatio(pixelRatio);
 }
 }
 if(frame%2===0)renderer.shadowMap.needsUpdate=true;
+if(botsMode&&roundOver&&gameTime>=roundResetAt)resetRound();
 healTimer+=dt;
 if(healTimer>=2){
 healTimer=0;
-if(!playerDead&&playerHP<100){
+if(!botsMode&&!playerDead&&playerHP<100){
 playerHP=Math.min(100,playerHP+10);
 showHP();
 hpBar.style.background='#5f5';
 setTimeout(()=>hpBar.style.background='#ddd',350);
 }
-if(!enemyDead&&enemyHP<100){
+if(!botsMode&&!enemyDead&&enemyHP<100){
 enemyHP=Math.min(100,enemyHP+10);
 }
 }
@@ -1011,12 +1156,12 @@ blast.scale.set(s,s,s);
 blast.material.opacity=Math.max(0,.9-(s-.5)*.32);
 if(gameTime>blastUntil)blast.visible=false;
 }
-if(enemyDead&&gameTime>=respawnAt){
+if(!botsMode&&enemyDead&&gameTime>=respawnAt){
 enemyDead=false;enemyHP=100;
 enemy.rotation.x=0;enemy.position.y=0;
 killFeed.innerHTML='Enemy wapas aa gaya<br><small>Fire dabao 🔫</small>';
 }
-if(playerDead&&gameTime>=playerRespawnAt){
+if(!botsMode&&playerDead&&gameTime>=playerRespawnAt){
 playerDead=false;playerHP=100;showHP();
 body.rotation.x=0;
 setNadeEquip(false);
@@ -1034,7 +1179,7 @@ if(playerDead)peekTarget=0;
 peekAmt+=(peekTarget-peekAmt)*Math.min(1,dt*12);
 if(Math.abs(peekAmt)<.01&&peekTarget===0)peekAmt=0;
 let mag=Math.min(1,Math.hypot(joyX,joyY));
-let moving=mag>.14&&!playerDead&&!layoutMode;
+let moving=mag>.14&&!playerDead&&!layoutMode&&!roundOver;
 crouchAmt+=((crouched?1:0)-crouchAmt)*Math.min(1,dt*10);
 scopeAmt+=((scoped?1:0)-scopeAmt)*Math.min(1,dt*9);
 let sprinting=moving&&mag>.82&&!crouched&&!scoped&&fireId===null&&!nadeEquipped;
