@@ -80,7 +80,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
 <div id="load"></div>
-<div style="color:#ffb300;font-weight:bold">V52</div></div>
+<div style="color:#ffb300;font-weight:bold">V53</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -183,7 +183,7 @@ let scene=new THREE.Scene();scene.background=new THREE.Color(0x4f9fe0);
 scene.fog=new THREE.Fog(0x9fc8ea,80,180);
 let camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,300);
 let scopeCam=new THREE.PerspectiveCamera(21,1,.1,300);
-let scopeRT=new THREE.WebGLRenderTarget(512,512);
+let scopeRT=new THREE.WebGLRenderTarget(384,384);
 let hudScene=new THREE.Scene();
 let hudCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 let scopeMat=new THREE.ShaderMaterial({
@@ -206,7 +206,7 @@ fragmentShader:[
 hudScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),scopeMat));
 let renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
-let pixelRatio=Math.min(devicePixelRatio,1.35);
+let pixelRatio=Math.min(devicePixelRatio,1.2);
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate=false;
@@ -409,7 +409,8 @@ function botObj(group,parts,name,team){
 return{group:group,parts:parts,name:name,team:team,hp:100,state:'alive',
 sx:group.position.x,sz:group.position.z,syaw:group.rotation.y,
 phase:Math.random()*6,strafe:1,strafeT:0,nextShot:0,react:0,
-ammo:30,reloadUntil:0,
+ammo:30,reloadUntil:0,los:false,losT:Math.random()*.12,
+stuckT:0,stuckSide:1,
 reviveProg:0,beingRevived:false,nadeCd:6+Math.random()*6,retreat:0}}
 bots=[
 botObj(mate,mateS.parts,'Teammate','blue'),
@@ -417,10 +418,21 @@ botObj(enemy,enemySoldier.parts,'Enemy 1','red'),
 botObj(enemy2,enemy2S.parts,'Enemy 2','red')
 ];
 }
-let tracerGeo=new THREE.BufferGeometry();
-tracerGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
-let tracer=new THREE.Line(tracerGeo,new THREE.LineBasicMaterial({color:0xffe082,transparent:true,opacity:0}));
-tracer.frustumCulled=false;scene.add(tracer);
+let tracers=[],tracerIdx=0;
+for(let i=0;i<8;i++){
+let tg=new THREE.BufferGeometry();
+tg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+let tl=new THREE.Line(tg,new THREE.LineBasicMaterial({color:0xffe082,transparent:true,opacity:0}));
+tl.frustumCulled=false;scene.add(tl);
+tracers.push({line:tl,geo:tg,until:0});
+}
+function showTracer(x1,y1,z1,x2,y2,z2){
+let t=tracers[tracerIdx];tracerIdx=(tracerIdx+1)%tracers.length;
+let pos=t.geo.attributes.position.array;
+pos[0]=x1;pos[1]=y1;pos[2]=z1;pos[3]=x2;pos[4]=y2;pos[5]=z2;
+t.geo.attributes.position.needsUpdate=true;
+t.line.material.opacity=.85;t.until=gameTime+.06;
+}
 let trajGeo=new THREE.BufferGeometry();
 trajGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(42*3),3));
 let traj=new THREE.Points(trajGeo,new THREE.PointsMaterial({color:0xffffff,size:.22,depthTest:false,transparent:true,opacity:.95}));
@@ -430,7 +442,8 @@ new THREE.MeshBasicMaterial({color:0xff7b1e,transparent:true,opacity:0}));
 blast.visible=false;scene.add(blast);
 let blastUntil=0;
 scene.children.forEach(function(child){
-if(child===player||child===enemy||child===tracer||child===traj||child===blast)return;
+if(child===player||child===enemy||child===traj||child===blast)return;
+if(tracers.some(t=>t.line===child))return;
 if(bots.some(b=>b.group===child))return;
 child.traverse(function(o){o.updateMatrix();o.matrixAutoUpdate=false});
 });
@@ -443,13 +456,13 @@ let jumpY=0,vy=0,grounded=true;
 let crouched=false,crouchAmt=0;
 let scoped=false,scopeAmt=0;
 let fireId=null,fireX=0,fireY=0,ammo=30,reloading=false;
-let gameTime=0,nextShot=0,recoil=0,flashUntil=0,tracerUntil=0;
+let gameTime=0,nextShot=0,recoil=0,flashUntil=0;
 let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0,redScore=0;
 let playerHP=100,playerDead=false,playerRespawnAt=0,healTimer=0;
 let playerState='alive',roundOver=false,roundResetAt=0;
 let reviveId=null,reviveProg=0,reviveNear=false,playerBeingRevived=false;
 let nadeEquipped=false,grenades=[];
-let audioCtx=null,lastStepSign=1,nextNadeTick=0;
+let audioCtx=null,noiseBuf=null,lastGunSound=0,lastStepSign=1,nextNadeTick=0;
 let joy=document.getElementById('joy'),stick=document.getElementById('stick'),
 sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('jump'),
 crouchBtn=document.getElementById('crouch'),scopeBtn=document.getElementById('scopeBtn'),
@@ -537,19 +550,22 @@ fireBtn.style.fontSize=v?'44px':'';
 }
 function ac(){
 try{
-if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+if(!audioCtx){
+audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+let len=audioCtx.sampleRate;
+noiseBuf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+let d=noiseBuf.getChannelData(0);
+for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+}
 if(audioCtx.state==='suspended')audioCtx.resume();
 return audioCtx;
 }catch(e){return null}
 }
 function burst(dur,type,f1,f2,vol,delay){
-let a=ac();if(!a)return;
+let a=ac();if(!a||!noiseBuf)return;
 let t=a.currentTime+(delay||0);
-let len=Math.max(1,a.sampleRate*dur);
-let buf=a.createBuffer(1,len,a.sampleRate);
-let d=buf.getChannelData(0);
-for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
-let src=a.createBufferSource();src.buffer=buf;
+let src=a.createBufferSource();src.buffer=noiseBuf;
+src.loop=true;
 let f=a.createBiquadFilter();f.type=type;
 f.frequency.setValueAtTime(f1,t);
 f.frequency.exponentialRampToValueAtTime(Math.max(30,f2),t+dur);
@@ -557,7 +573,7 @@ let g=a.createGain();
 g.gain.setValueAtTime(vol,t);
 g.gain.exponentialRampToValueAtTime(.001,t+dur);
 src.connect(f);f.connect(g);g.connect(a.destination);
-src.start(t);
+src.start(t);src.stop(t+dur+.02);
 }
 function tone(f1,f2,dur,type,vol,delay){
 let a=ac();if(!a)return;
@@ -572,52 +588,42 @@ o.connect(g);g.connect(a.destination);
 o.start(t);o.stop(t+dur+.02);
 }
 function gunSound(){
-burst(.09,'highpass',900,2500,.9,0);
-burst(.14,'lowpass',3200,300,.95,0);
-tone(150,45,.11,'triangle',.85,0);
-burst(.22,'lowpass',900,120,.22,.03);
+if(gameTime-lastGunSound<.07)return;
+lastGunSound=gameTime;
+burst(.1,'lowpass',3200,300,.8,0);
+tone(150,45,.1,'triangle',.6,0);
 }
 function stepSound(fast){
-burst(.09,'lowpass',fast?650:480,120,fast?.5:.32,0);
-tone(fast?95:80,45,.07,'sine',fast?.3:.18,0);
+burst(.09,'lowpass',fast?650:480,120,fast?.4:.25,0);
 }
 function jumpSound(){
-burst(.18,'bandpass',500,1400,.35,0);
-tone(220,330,.14,'sine',.12,0);
+burst(.18,'bandpass',500,1400,.3,0);
 }
 function landSound(){
-burst(.12,'lowpass',500,100,.55,0);
-tone(90,40,.12,'sine',.4,0);
+burst(.12,'lowpass',500,100,.45,0);
 }
 function scopeSound(open){
-burst(.05,'highpass',2000,4000,.4,0);
-tone(open?1400:900,open?900:600,.06,'square',.08,.02);
-burst(.05,'bandpass',2500,1200,.35,.07);
+burst(.05,'highpass',2000,4000,.35,0);
+burst(.05,'bandpass',2500,1200,.3,.07);
 }
 function reloadSound(){
-burst(.06,'bandpass',1800,700,.6,0);
-tone(700,350,.05,'square',.1,.02);
-burst(.08,'bandpass',900,300,.7,.32);
-burst(.06,'bandpass',2200,900,.6,.72);
-tone(500,900,.06,'square',.1,.74);
-burst(.09,'lowpass',1600,250,.85,1.08);
-tone(300,140,.08,'triangle',.35,1.1);
+burst(.06,'bandpass',1800,700,.5,0);
+burst(.08,'bandpass',900,300,.6,.32);
+burst(.06,'bandpass',2200,900,.5,.72);
+burst(.09,'lowpass',1600,250,.7,1.08);
 }
 function pinSound(){
-tone(2600,3200,.07,'square',.12,0);
-burst(.06,'highpass',3000,5000,.4,.03);
-tone(1800,1200,.08,'square',.1,.12);
+tone(2600,3200,.07,'square',.1,0);
+burst(.06,'highpass',3000,5000,.35,.03);
 }
-function tickSound(){tone(2100,2100,.04,'square',.09,0)}
+function tickSound(){tone(2100,2100,.04,'square',.08,0)}
 function throwSound(){
-burst(.32,'bandpass',600,2200,.5,0);
-burst(.25,'bandpass',1800,500,.3,.08);
+burst(.3,'bandpass',600,2200,.45,0);
 }
 function blastSound(){
 burst(.9,'lowpass',2500,45,1,0);
-tone(110,26,.85,'sine',1,0);
-burst(.5,'lowpass',700,60,.8,.05);
-burst(1.1,'lowpass',350,40,.4,.18);
+tone(110,26,.85,'sine',.9,0);
+burst(.5,'lowpass',700,60,.7,.05);
 }
 function doReload(){
 if(reloading||ammo===30||nadeEquipped)return;
@@ -691,7 +697,7 @@ player.position.set(blueSpawn.x,0,blueSpawn.z);
 yaw=blueSpawn.yaw;faceYaw=yaw;turnOffset=0;
 ammo=30;reloading=false;reloadBtn.classList.remove('on');showAmmo();
 bots.forEach(function(b){
-b.hp=100;b.state='alive';b.reviveProg=0;b.react=0;b.ammo=30;b.reloadUntil=0;
+b.hp=100;b.state='alive';b.reviveProg=0;b.react=0;b.ammo=30;b.reloadUntil=0;b.stuckT=0;
 b.group.position.set(b.sx,0,b.sz);
 b.group.rotation.set(0,b.syaw,0);
 });
@@ -732,25 +738,37 @@ killFeed.innerHTML='Tum mar gaye 💀<br><small>3 second me wapas</small>';
 killFeed.innerHTML='Tumhe blast laga! 💥<br><small>HP '+Math.ceil(playerHP)+'</small>';
 }
 }
+let tmpO=new THREE.Vector3(),tmpD=new THREE.Vector3();
 function rayWallDist(o,d){
 let best=90;
 if(d.y<-.0001)best=Math.min(best,-o.y/d.y);
 for(let c of colliders){
 if(c.enemy)continue;
-let mins=[c.x1,0,c.z1],maxs=[c.x2,c.top,c.z2];
-let oo=[o.x,o.y,o.z],dd=[d.x,d.y,d.z];
 let tmin=0,tmax=best,ok=true;
-for(let a=0;a<3;a++){
-if(Math.abs(dd[a])<.0001){
-if(oo[a]<mins[a]||oo[a]>maxs[a]){ok=false;break}
-}else{
-let t1=(mins[a]-oo[a])/dd[a],t2=(maxs[a]-oo[a])/dd[a];
+let mins0=c.x1,mins1=0,mins2=c.z1;
+let maxs0=c.x2,maxs1=c.top,maxs2=c.z2;
+if(Math.abs(d.x)<.0001){if(o.x<mins0||o.x>maxs0)continue}
+else{
+let t1=(mins0-o.x)/d.x,t2=(maxs0-o.x)/d.x;
 if(t1>t2){let tmp=t1;t1=t2;t2=tmp}
 tmin=Math.max(tmin,t1);tmax=Math.min(tmax,t2);
-if(tmin>tmax){ok=false;break}
+if(tmin>tmax)continue;
 }
+if(Math.abs(d.y)<.0001){if(o.y<mins1||o.y>maxs1)continue}
+else{
+let t1=(mins1-o.y)/d.y,t2=(maxs1-o.y)/d.y;
+if(t1>t2){let tmp=t1;t1=t2;t2=tmp}
+tmin=Math.max(tmin,t1);tmax=Math.min(tmax,t2);
+if(tmin>tmax)continue;
 }
-if(ok&&tmin>.1&&tmin<best)best=tmin;
+if(Math.abs(d.z)<.0001){if(o.z<mins2||o.z>maxs2)continue}
+else{
+let t1=(mins2-o.z)/d.z,t2=(maxs2-o.z)/d.z;
+if(t1>t2){let tmp=t1;t1=t2;t2=tmp}
+tmin=Math.max(tmin,t1);tmax=Math.min(tmax,t2);
+if(tmin>tmax)continue;
+}
+if(tmin>.1&&tmin<best)best=tmin;
 }
 return best;
 }
@@ -758,24 +776,34 @@ function hasLOS(x1,z1,x2,z2){
 let dx=x2-x1,dz=z2-z1;
 let dist=Math.hypot(dx,dz);
 if(dist<.01)return true;
-let o=new THREE.Vector3(x1,1.6,z1);
-let d=new THREE.Vector3(dx/dist,0,dz/dist);
-return rayWallDist(o,d)>=dist-.4;
+tmpO.set(x1,1.6,z1);
+tmpD.set(dx/dist,0,dz/dist);
+return rayWallDist(tmpO,tmpD)>=dist-.4;
 }
 function moveBot(b,tx,tz,dt,speed,faceX,faceZ){
 let p=b.group.position;
+let oldX=p.x,oldZ=p.z;
 let dx=tx-p.x,dz=tz-p.z;
 let dist=Math.hypot(dx,dz);
 let moved=false;
 if(dist>.25){
+let ux=dx/dist,uz=dz/dist;
+if(b.stuckT>0){
+b.stuckT-=dt;
+let px=-uz*b.stuckSide,pz=ux*b.stuckSide;
+ux=px;uz=pz;
+}
 let step=Math.min(dist,speed*dt);
-let mx=dx/dist*step,mz=dz/dist*step;
+let mx=ux*step,mz=uz*step;
 if(!hit(p.x+mx,p.z)){p.x+=mx;moved=true}
 if(!hit(p.x,p.z+mz)){p.z+=mz;moved=true}
-if(!moved){
-let px=-dz/dist*step,pz=dx/dist*step;
-if(!hit(p.x+px,p.z+pz)){p.x+=px;p.z+=pz;moved=true}
-else if(!hit(p.x-px,p.z-pz)){p.x-=px;p.z-=pz;moved=true}
+if(!moved&&b.stuckT<=0){
+b.stuckT=.55;
+b.stuckSide=Math.random()<.5?-1:1;
+}
+if(moved&&Math.hypot(p.x-oldX,p.z-oldZ)<step*.25&&b.stuckT<=0){
+b.stuckT=.55;
+b.stuckSide=Math.random()<.5?-1:1;
 }
 }
 let fx=(faceX!==undefined?faceX:tx)-p.x;
@@ -809,13 +837,11 @@ chance-=.08;
 chance=Math.max(.08,Math.min(.5,chance));
 let hitIt=Math.random()<chance;
 let head=hitIt&&Math.random()<.15;
-let pos=tracerGeo.attributes.position.array;
-pos[0]=p.x+Math.sin(b.group.rotation.y)*.8;pos[1]=1.65;pos[2]=p.z+Math.cos(b.group.rotation.y)*.8;
-pos[3]=tx+(hitIt?0:(Math.random()-.5)*2.2);
-pos[4]=ty+(hitIt?0:(Math.random()-.5)*1.1);
-pos[5]=tz+(hitIt?0:(Math.random()-.5)*2.2);
-tracerGeo.attributes.position.needsUpdate=true;
-tracer.material.opacity=.85;tracerUntil=gameTime+.06;
+showTracer(
+p.x+Math.sin(b.group.rotation.y)*.8,1.65,p.z+Math.cos(b.group.rotation.y)*.8,
+tx+(hitIt?0:(Math.random()-.5)*2.2),
+ty+(hitIt?0:(Math.random()-.5)*1.1),
+tz+(hitIt?0:(Math.random()-.5)*2.2));
 if(dist<45)gunSound();
 if(hitIt){
 let dmg=head?20:12;
@@ -834,6 +860,23 @@ let t=Math.max(.7,dist/13);
 grenades.push({mesh:mesh,landedAt:0,
 vel:new THREE.Vector3(dx/t,10*t,dz/t)});
 killFeed.innerHTML=b.name+' ne grenade feka 💣<br><small>'+(b.team==='red'?'Bhago waha se':'Enemy par gaya')+'</small>';
+}
+function separateBodies(){
+let bodies=bots.filter(b=>b.state==='alive').map(b=>b.group.position);
+if(playerState==='alive')bodies.push(player.position);
+for(let i=0;i<bodies.length;i++){
+for(let j=i+1;j<bodies.length;j++){
+let a=bodies[i],c=bodies[j];
+let dx=c.x-a.x,dz=c.z-a.z;
+let d=Math.hypot(dx,dz);
+if(d>.01&&d<.95){
+let push=(.95-d)/2;
+let ux=dx/d,uz=dz/d;
+if(!hit(a.x-ux*push,a.z-uz*push)){a.x-=ux*push;a.z-=uz*push}
+if(!hit(c.x+ux*push,c.z+uz*push)){c.x+=ux*push;c.z+=uz*push}
+}
+}
+}
 }
 function updateBots(dt){
 playerBeingRevived=false;
@@ -887,7 +930,12 @@ if(!target&&!targetIsPlayer)return;
 let tx=targetIsPlayer?player.position.x:target.group.position.x;
 let tz=targetIsPlayer?player.position.z:target.group.position.z;
 let dist=Math.hypot(tx-p.x,tz-p.z);
-let los=dist<50&&hasLOS(p.x,p.z,tx,tz);
+b.losT-=dt;
+if(b.losT<=0){
+b.losT=.12+Math.random()*.05;
+b.los=dist<50&&hasLOS(p.x,p.z,tx,tz);
+}
+let los=b.los&&dist<50;
 if(los)b.react+=dt;else b.react=0;
 let mateDistToPlayer=Math.hypot(player.position.x-p.x,player.position.z-p.z);
 if(b.team==='blue'&&playerState==='alive'&&mateDistToPlayer>19&&dist>10){
@@ -933,6 +981,7 @@ b.nextShot=gameTime+.11;
 if(b.ammo<=0)b.reloadUntil=gameTime+4;
 }
 });
+separateBodies();
 }
 function shoot(){
 if(reloading||playerDead||eyeId!==null||nadeEquipped||roundOver||reviveId!==null)return;
@@ -995,11 +1044,7 @@ damageEnemy(head?20:12,head?'Headshot! 🎯':'Goli lagi!');
 }
 let muzzle=new THREE.Vector3();
 flash.getWorldPosition(muzzle);
-let pos=tracerGeo.attributes.position.array;
-pos[0]=muzzle.x;pos[1]=muzzle.y;pos[2]=muzzle.z;
-pos[3]=end.x;pos[4]=end.y;pos[5]=end.z;
-tracerGeo.attributes.position.needsUpdate=true;
-tracer.material.opacity=.95;tracerUntil=gameTime+.07;
+showTracer(muzzle.x,muzzle.y,muzzle.z,end.x,end.y,end.z);
 if(ammo===0)doReload();
 }
 function nadeStart(){
@@ -1272,20 +1317,23 @@ return false}
 let clock=new THREE.Clock();
 let frame=0,timeSum=0,timeCount=0;
 function animate(){requestAnimationFrame(animate);
-let dt=Math.min(clock.getDelta(),.05);
+let dt=Math.min(clock.getDelta(),.04);
 gameTime+=dt;
 frame++;
-if(frame%6===0)drawMini();
+if(frame%10===0)drawMini();
 timeSum+=dt;timeCount++;
-if(timeCount>=90){
+if(timeCount>=60){
 let avg=timeSum/timeCount;
 timeSum=0;timeCount=0;
-if(avg>.021&&pixelRatio>1){
-pixelRatio=Math.max(1,pixelRatio-.15);
+if(avg>.02&&pixelRatio>.85){
+pixelRatio=Math.max(.85,pixelRatio-.1);
+renderer.setPixelRatio(pixelRatio);
+}else if(avg<.013&&pixelRatio<1.2){
+pixelRatio=Math.min(1.2,pixelRatio+.05);
 renderer.setPixelRatio(pixelRatio);
 }
 }
-if(frame%2===0)renderer.shadowMap.needsUpdate=true;
+if(frame%4===0)renderer.shadowMap.needsUpdate=true;
 if(botsMode&&roundOver&&gameTime>=roundResetAt)resetRound();
 if(botsMode&&!roundOver&&!layoutMode)updateBots(dt);
 reviveNear=false;
@@ -1357,7 +1405,9 @@ if(nadeEquipped&&gameTime>=nextNadeTick){
 tickSound();nextNadeTick=gameTime+.55;
 }
 if(gameTime>flashUntil)flash.visible=false;
-if(gameTime>tracerUntil)tracer.material.opacity=0;
+tracers.forEach(function(t){
+if(t.line.material.opacity>0&&gameTime>t.until)t.line.material.opacity=0;
+});
 recoil+=(0-recoil)*Math.min(1,dt*9);
 if(nadeEquipped)updateTraj();
 for(let i=grenades.length-1;i>=0;i--){
@@ -1495,10 +1545,22 @@ let camPitch=Math.max(-.3,Math.min(1,pitch+freePitch-recoil));
 let camDist=3.8-scopeAmt*1.9;
 let camLift=jumpY*.55-crouchAmt*.45;
 let crx=-Math.cos(camYaw),crz=Math.sin(camYaw);
+let headX=player.position.x+crx*peekAmt*.95;
+let headY=2.05+camLift;
+let headZ=player.position.z+crz*peekAmt*.95;
+let wantX=player.position.x-Math.sin(camYaw)*camDist*Math.cos(camPitch)+crx*peekAmt*.95;
+let wantY=1.9+Math.sin(camPitch)*camDist+camLift;
+let wantZ=player.position.z-Math.cos(camYaw)*camDist*Math.cos(camPitch)+crz*peekAmt*.95;
+tmpO.set(headX,headY,headZ);
+tmpD.set(wantX-headX,wantY-headY,wantZ-headZ);
+let camLen=tmpD.length()||1;
+tmpD.divideScalar(camLen);
+let wallD=rayWallDist(tmpO,tmpD);
+let useLen=Math.min(camLen,Math.max(.6,wallD-.25));
 camera.position.set(
-player.position.x-Math.sin(camYaw)*camDist*Math.cos(camPitch)+crx*peekAmt*.95,
-1.9+Math.sin(camPitch)*camDist+camLift,
-player.position.z-Math.cos(camYaw)*camDist*Math.cos(camPitch)+crz*peekAmt*.95);
+headX+tmpD.x*useLen,
+Math.max(.5,headY+tmpD.y*useLen),
+headZ+tmpD.z*useLen);
 camera.lookAt(
 player.position.x+Math.sin(camYaw)*3.2+crx*peekAmt*.95,2.3+camLift,
 player.position.z+Math.cos(camYaw)*3.2+crz*peekAmt*.95);
