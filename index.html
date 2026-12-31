@@ -80,7 +80,7 @@ clip-path:polygon(28% 0,72% 0,88% 100%,12% 100%)}
 <button class="small" onclick="alert('Game me ⚙ LAYOUT button dabao')">🎮 CONTROLS</button>
 <button class="small" onclick="alert('Character agle step me')">🧍 CHARACTER</button>
 <div id="load"></div>
-<div style="color:#ffb300;font-weight:bold">V51</div></div>
+<div style="color:#ffb300;font-weight:bold">V52</div></div>
 <div id="scopeBody"><div id="scopeTop"></div><div id="scopeSide"></div>
 <div id="scopeRingCss"></div><div id="scopeMount"></div></div>
 <div id="hud">
@@ -408,8 +408,9 @@ scene.add(enemy2);
 function botObj(group,parts,name,team){
 return{group:group,parts:parts,name:name,team:team,hp:100,state:'alive',
 sx:group.position.x,sz:group.position.z,syaw:group.rotation.y,
-phase:Math.random()*6,strafe:1,strafeT:0,nextShot:0,burst:0,react:0,
-reviveProg:0,beingRevived:false,nadeCd:4+Math.random()*5,retreat:0}}
+phase:Math.random()*6,strafe:1,strafeT:0,nextShot:0,react:0,
+ammo:30,reloadUntil:0,
+reviveProg:0,beingRevived:false,nadeCd:6+Math.random()*6,retreat:0}}
 bots=[
 botObj(mate,mateS.parts,'Teammate','blue'),
 botObj(enemy,enemySoldier.parts,'Enemy 1','red'),
@@ -463,7 +464,7 @@ ammoText=document.getElementById('ammoText'),killFeed=document.getElementById('k
 blueScoreEl=document.getElementById('blueScore'),redScoreEl=document.getElementById('redScore'),
 reviveBtn=document.getElementById('reviveBtn'),revivePct=document.getElementById('revivePct'),
 scopeBody=document.getElementById('scopeBody'),cross=document.getElementById('cross');
-if(botsMode)killFeed.innerHTML='2 vs 2 match 🏆<br><small>Enemy is baar tagde hai</small>';
+if(botsMode)killFeed.innerHTML='2 vs 2 match 🏆<br><small>Sab bilkul fair hai</small>';
 let layoutIds=['joy','fire','jump','crouch','reload','scopeBtn','peekL','peekR','eyeBtn','nadeBtn','pause','layoutBtn','mini','score','hp','ammo','kill'];
 let layoutMode=false,selEl=null,dragEl=null,dragDX=0,dragDY=0;
 layoutIds.forEach(function(id){
@@ -690,7 +691,7 @@ player.position.set(blueSpawn.x,0,blueSpawn.z);
 yaw=blueSpawn.yaw;faceYaw=yaw;turnOffset=0;
 ammo=30;reloading=false;reloadBtn.classList.remove('on');showAmmo();
 bots.forEach(function(b){
-b.hp=100;b.state='alive';b.reviveProg=0;b.burst=0;b.react=0;
+b.hp=100;b.state='alive';b.reviveProg=0;b.react=0;b.ammo=30;b.reloadUntil=0;
 b.group.position.set(b.sx,0,b.sz);
 b.group.rotation.set(0,b.syaw,0);
 });
@@ -795,18 +796,19 @@ let p=b.group.position;
 let tx=isPlayer?player.position.x:target.group.position.x;
 let tz=isPlayer?player.position.z:target.group.position.z;
 let ty=isPlayer?1.35+jumpY-crouchAmt*.4:1.35;
-let red=b.team==='red';
-let chance=(red?.64:.38)-dist*(red?.005:.006);
+let chance=.42-dist*.006;
 if(isPlayer){
 if(Math.hypot(joyX,joyY)>.3)chance-=.11;
 if(crouched)chance-=.07;
 if(Math.abs(peekAmt)>.3)chance-=.05;
 if(scoped)chance+=.06;
 if(!grounded)chance-=.07;
+}else{
+chance-=.08;
 }
-chance=Math.max(.1,Math.min(red?.7:.5,chance));
+chance=Math.max(.08,Math.min(.5,chance));
 let hitIt=Math.random()<chance;
-let head=hitIt&&Math.random()<(red?.2:.12);
+let head=hitIt&&Math.random()<.15;
 let pos=tracerGeo.attributes.position.array;
 pos[0]=p.x+Math.sin(b.group.rotation.y)*.8;pos[1]=1.65;pos[2]=p.z+Math.cos(b.group.rotation.y)*.8;
 pos[3]=tx+(hitIt?0:(Math.random()-.5)*2.2);
@@ -816,14 +818,14 @@ tracerGeo.attributes.position.needsUpdate=true;
 tracer.material.opacity=.85;tracerUntil=gameTime+.06;
 if(dist<45)gunSound();
 if(hitIt){
-let dmg=red?(head?16:10):(head?10:6);
+let dmg=head?20:12;
 if(isPlayer)damagePlayer(dmg,true);
 else damageBot(target,dmg,b.name+' ki goli',true);
 }
 }
-function botThrowNade(b){
+function botThrowNade(b,tx,tz){
 let p=b.group.position;
-let dx=player.position.x-p.x,dz=player.position.z-p.z;
+let dx=tx-p.x,dz=tz-p.z;
 let dist=Math.hypot(dx,dz);
 let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),
 new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));
@@ -831,7 +833,7 @@ mesh.position.set(p.x,2.2,p.z);mesh.castShadow=true;scene.add(mesh);
 let t=Math.max(.7,dist/13);
 grenades.push({mesh:mesh,landedAt:0,
 vel:new THREE.Vector3(dx/t,10*t,dz/t)});
-killFeed.innerHTML='Enemy ne grenade feka 💣<br><small>Bhago waha se</small>';
+killFeed.innerHTML=b.name+' ne grenade feka 💣<br><small>'+(b.team==='red'?'Bhago waha se':'Enemy par gaya')+'</small>';
 }
 function updateBots(dt){
 playerBeingRevived=false;
@@ -850,7 +852,7 @@ if(other)reviveTarget=other;
 if(reviveIsPlayer||reviveTarget){
 let tx=reviveIsPlayer?player.position.x:reviveTarget.group.position.x;
 let tz=reviveIsPlayer?player.position.z:reviveTarget.group.position.z;
-let dist=moveBot(b,tx,tz,dt,9.2,tx,tz);
+let dist=moveBot(b,tx,tz,dt,10.8,tx,tz);
 if(dist<=3){
 if(reviveIsPlayer)playerBeingRevived=true;
 else reviveTarget.beingRevived=true;
@@ -871,21 +873,15 @@ killFeed.innerHTML=reviveTarget.name+' REVIVE ho gaya ✚<br><small>Dusre enemy 
 return;
 }
 b.reviveProg=0;
-let target=null,targetIsPlayer=false;
-if(b.team==='blue'){
-let best=1e9;
+let target=null,targetIsPlayer=false,bestDist=1e9;
 bots.forEach(function(o){
-if(o.team!=='red'||o.state!=='alive')return;
+if(o.team===b.team||o.state!=='alive')return;
 let d=Math.hypot(o.group.position.x-p.x,o.group.position.z-p.z);
-if(d<best){best=d;target=o}
+if(d<bestDist){bestDist=d;target=o;targetIsPlayer=false}
 });
-}else{
-let dPlayer=playerState==='alive'?Math.hypot(player.position.x-p.x,player.position.z-p.z):1e9;
-let mate=bots[0];
-let dMate=mate.state==='alive'?Math.hypot(mate.group.position.x-p.x,mate.group.position.z-p.z):1e9;
-if(playerState==='alive'&&dPlayer<=dMate+9)targetIsPlayer=true;
-else if(mate.state==='alive')target=mate;
-else if(playerState==='alive')targetIsPlayer=true;
+if(b.team==='red'&&playerState==='alive'){
+let d=Math.hypot(player.position.x-p.x,player.position.z-p.z);
+if(d<bestDist){bestDist=d;target=null;targetIsPlayer=true}
 }
 if(!target&&!targetIsPlayer)return;
 let tx=targetIsPlayer?player.position.x:target.group.position.x;
@@ -895,49 +891,46 @@ let los=dist<50&&hasLOS(p.x,p.z,tx,tz);
 if(los)b.react+=dt;else b.react=0;
 let mateDistToPlayer=Math.hypot(player.position.x-p.x,player.position.z-p.z);
 if(b.team==='blue'&&playerState==='alive'&&mateDistToPlayer>19&&dist>10){
-moveBot(b,player.position.x,player.position.z,dt,8.8,tx,tz);
+moveBot(b,player.position.x,player.position.z,dt,10.8,tx,tz);
 return;
 }
 if(b.hp<26&&los&&dist<20)b.retreat=1.4;
 if(b.retreat>0){
 b.retreat-=dt;
 let ax=p.x+(p.x-tx),az=p.z+(p.z-tz);
-moveBot(b,ax,az,dt,8.8,tx,tz);
+moveBot(b,ax,az,dt,10.8,tx,tz);
 return;
 }
 if(!los){
 if(b.team==='blue'&&playerState==='alive'&&mateDistToPlayer>5.5){
 let fx=player.position.x-Math.sin(yaw)*3.5+Math.cos(yaw)*2.5;
 let fz=player.position.z-Math.cos(yaw)*3.5-Math.sin(yaw)*2.5;
-moveBot(b,fx,fz,dt,8.6);
+moveBot(b,fx,fz,dt,10.8);
 }else{
-moveBot(b,tx,tz,dt,b.team==='red'?9.3:8.6);
+moveBot(b,tx,tz,dt,10.8);
 }
 return;
 }
-let want=b.team==='red'?10:14;
+let want=12;
 let dx=(tx-p.x)/dist,dz=(tz-p.z)/dist;
 let gx=p.x,gz=p.z;
 if(dist>want+2){gx=tx;gz=tz}
 else if(dist<6){gx=p.x-dx*5;gz=p.z-dz*5}
 gx+=-dz*b.strafe*4.5;gz+=dx*b.strafe*4.5;
-moveBot(b,gx,gz,dt,dist>want+2?9.3:5.6,tx,tz);
-if(b.team==='red'&&targetIsPlayer){
+moveBot(b,gx,gz,dt,dist>want+2?10.8:5.94,tx,tz);
 b.nadeCd-=dt;
 if(b.nadeCd<=0&&dist>9&&dist<26){
-b.nadeCd=9+Math.random()*7;
-botThrowNade(b);
+b.nadeCd=10+Math.random()*8;
+botThrowNade(b,tx,tz);
 }
+if(b.ammo<=0&&gameTime>=b.reloadUntil){
+b.ammo=30;
 }
-let reactNeed=b.team==='red'?.18:.5;
-if(b.react>reactNeed&&gameTime>=b.nextShot&&dist<46){
+if(b.react>.3&&gameTime>=b.nextShot&&dist<46&&b.ammo>0){
 botShoot(b,target,targetIsPlayer,dist);
-b.burst++;
-let burstMax=b.team==='red'?6:4;
-if(b.burst>=burstMax){
-b.burst=0;
-b.nextShot=gameTime+(b.team==='red'?.5+Math.random()*.35:.8+Math.random()*.5);
-}else b.nextShot=gameTime+(b.team==='red'?.2:.27);
+b.ammo--;
+b.nextShot=gameTime+.11;
+if(b.ammo<=0)b.reloadUntil=gameTime+4;
 }
 });
 }
