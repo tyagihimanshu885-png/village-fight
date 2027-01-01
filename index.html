@@ -974,4 +974,191 @@ else if(avg<.013&&pixelRatio<1.2){pixelRatio=Math.min(1.2,pixelRatio+.05);render
 if(frame%4===0)renderer.shadowMap.needsUpdate=true;
 if(botsMode&&roundOver&&gameTime>=roundResetAt)resetRound();
 if(botsMode&&!roundOver&&!layoutMode&&gameMode!=='multi')updateBots(dt);
-if(window.VFtick)VFtick(dt);
+if(window.VFtick)VFtick(dt);reviveNear=false;
+if(botsMode&&!roundOver&&playerState==='alive'&&bots[0].state==='knocked'){
+let mate=bots[0];
+let dist=Math.hypot(player.position.x-mate.group.position.x,player.position.z-mate.group.position.z);
+reviveNear=dist<=3.2;
+}
+reviveBtn.style.display=reviveNear?'flex':'none';
+let reviving=reviveNear&&reviveId!==null;
+if(reviving){
+reviveProg+=dt;
+revivePct.innerText=Math.min(100,Math.floor(reviveProg/5*100))+'%';
+if(reviveProg>=5){
+let mate=bots[0];
+mate.state='alive';mate.hp=50;mate.group.rotation.x=0;mate.group.position.y=0;
+reviveId=null;reviveProg=0;reviveBtn.classList.remove('on');revivePct.innerText='REVIVE';
+killFeed.innerHTML='Teammate REVIVE ho gaya ✚<br><small>Health 50%, ab badhti rahegi</small>';
+}
+}else if(reviveId!==null&&!reviveNear){reviveProg=0;revivePct.innerText='REVIVE';}
+if(botsMode&&!roundOver){
+bots.forEach(function(b){
+if(b.state==='knocked'){
+if(b===bots[0]&&reviving)return;
+if(b.beingRevived)return;
+b.hp-=5*dt;
+if(b.hp<=0){b.state='finished';killFeed.innerHTML=b.name+' FINISH ho gaya 💀<br><small>Knock HP khatam ho gayi</small>';checkRound();}
+}
+});
+if(playerState==='knocked'&&!playerBeingRevived){
+playerHP-=5*dt;showHP();
+if(playerHP<=0){playerState='finished';playerHP=0;showHP();killFeed.innerHTML='Tum FINISH ho gaye 💀<br><small>Knock HP khatam ho gayi</small>';checkRound();}
+}
+}
+healTimer+=dt;
+if(healTimer>=2){
+healTimer=0;
+if(!playerDead&&playerHP<100){playerHP=Math.min(100,playerHP+10);showHP();hpBar.style.background='#5f5';setTimeout(()=>hpBar.style.background='#ddd',350);}
+if(botsMode){bots.forEach(function(b){if(b.state==='alive'&&b.hp<100)b.hp=Math.min(100,b.hp+10);});}
+else if(!enemyDead&&enemyHP<100){enemyHP=Math.min(100,enemyHP+10);}
+}
+if(!layoutMode&&fireId!==null&&eyeId===null&&gameTime>=nextShot){shoot();nextShot=gameTime+.11;}
+if(nadeEquipped&&gameTime>=nextNadeTick){tickSound();nextNadeTick=gameTime+.55;}
+if(gameTime>flashUntil)flash.visible=false;
+tracers.forEach(function(t){if(t.line.material.opacity>0&&gameTime>t.until)t.line.material.opacity=0;});
+recoil+=(0-recoil)*Math.min(1,dt*9);
+if(nadeEquipped)updateTraj();
+for(let i=grenades.length-1;i>=0;i--){
+let g=grenades[i];
+let prev=g.mesh.position.clone();
+g.vel.y-=20*dt;
+g.mesh.position.add(g.vel.clone().multiplyScalar(dt));
+g.mesh.rotation.x+=dt*7;
+let p=g.mesh.position;
+for(let c of colliders){
+if(!insideBox(p,c,.24))continue;
+if(prev.y>=c.top&&g.vel.y<0){
+p.y=c.top+.24;
+if(g.landedAt===0)g.landedAt=gameTime;
+if(Math.abs(g.vel.y)>2.2)g.vel.y*=-.42;else g.vel.y=0;
+g.vel.x*=.72;g.vel.z*=.72;
+}else{
+let pushL=p.x+.24-c.x1,pushR=c.x2-(p.x-.24),pushB=p.z+.24-c.z1,pushF=c.z2-(p.z-.24);
+let m=Math.min(pushL,pushR,pushB,pushF);
+if(m===pushL){p.x=c.x1-.24;g.vel.x=-Math.abs(g.vel.x)*.45}
+else if(m===pushR){p.x=c.x2+.24;g.vel.x=Math.abs(g.vel.x)*.45}
+else if(m===pushB){p.z=c.z1-.24;g.vel.z=-Math.abs(g.vel.z)*.45}
+else{p.z=c.z2+.24;g.vel.z=Math.abs(g.vel.z)*.45}
+}
+}
+if(p.y<.24){
+p.y=.24;
+if(g.landedAt===0)g.landedAt=gameTime;
+if(Math.abs(g.vel.y)>2.2)g.vel.y*=-.42;else g.vel.y=0;
+g.vel.x*=.72;g.vel.z*=.72;
+}
+if(g.landedAt>0){
+g.mesh.material.color.setHex(Math.floor(gameTime*10)%2?0xff2a1e:0x3d4a2e);
+if(gameTime-g.landedAt>=2){explode(g);grenades.splice(i,1);}
+}
+}
+if(blast.visible){
+let s=blast.scale.x+dt*11;
+blast.scale.set(s,s,s);
+blast.material.opacity=Math.max(0,.9-(s-.5)*.32);
+if(gameTime>blastUntil)blast.visible=false;
+}
+if(!botsMode&&enemyDead&&gameTime>=respawnAt){
+enemyDead=false;enemyHP=100;enemy.rotation.x=0;enemy.position.y=0;
+killFeed.innerHTML='Enemy wapas aa gaya<br><small>Fire dabao 🔫</small>';
+}
+if(!botsMode&&playerDead&&gameTime>=playerRespawnAt){
+playerDead=false;playerHP=100;showHP();body.rotation.x=0;setNadeEquip(false);
+player.position.set(-34,0,0);yaw=Math.PI/2;turnOffset=0;
+nadeCountEl.innerText='x∞';
+ammo=30;reloading=false;reloadBtn.classList.remove('on');showAmmo();
+killFeed.innerHTML='Wapas aa gaye 💪<br><small>Badla lo</small>';
+}
+if(eyeId===null){freeYaw+=(0-freeYaw)*Math.min(1,dt*12);freePitch+=(0-freePitch)*Math.min(1,dt*12);}
+let peekTarget=(peekRId!==null?1:0)-(peekLId!==null?1:0);
+if(playerDead)peekTarget=0;
+peekAmt+=(peekTarget-peekAmt)*Math.min(1,dt*12);
+if(Math.abs(peekAmt)<.01&&peekTarget===0)peekAmt=0;
+let mag=Math.min(1,Math.hypot(joyX,joyY));
+let moving=mag>.14&&!playerDead&&!layoutMode&&!roundOver;
+crouchAmt+=((crouched?1:0)-crouchAmt)*Math.min(1,dt*10);
+scopeAmt+=((scoped?1:0)-scopeAmt)*Math.min(1,dt*9);
+let sprinting=moving&&mag>.82&&!crouched&&!scoped&&fireId===null&&!nadeEquipped;
+sprintAmt+=((sprinting?1:0)-sprintAmt)*Math.min(1,dt*7);
+sprintIcon.style.opacity=sprinting?1:.35;
+let speed=0;
+if(moving){
+let fwd=-joyY;
+speed=(crouched?5.4:10.8)*mag;
+if(scoped)speed*=.2;
+if(fireId!==null)speed*=.55;
+if(peekAmt!==0)speed*=.6;
+let fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
+let vx=(fx*fwd+rx*joyX),vz=(fz*fwd+rz*joyX);
+let vl=Math.hypot(vx,vz)||1;
+let mx=vx/vl*speed*dt,mz=vz/vl*speed*dt;
+let nx=player.position.x+mx;
+if(!hit(nx,player.position.z))player.position.x=nx;
+let nz=player.position.z+mz;
+if(!hit(player.position.x,nz))player.position.z=nz;
+walk+=dt*(5+speed*1.15)*(joyY>.45?-1:1);
+bob=Math.abs(Math.sin(walk))*(.05+sprintAmt*.07)*(1-crouchAmt*.6)*(1-scopeAmt*.7);
+let stepSign=Math.sin(walk)>=0?1:-1;
+if(stepSign!==lastStepSign&&grounded&&!crouched){lastStepSign=stepSign;stepSound(sprinting);}
+}else bob*=.8;
+if(!grounded){vy-=28*dt;jumpY+=vy*dt;if(jumpY<=0){jumpY=0;vy=0;grounded=true;landSound()}}
+player.position.y=jumpY+bob;
+body.scale.set(.88,.88-crouchAmt*.28,.88);
+body.position.x=-peekAmt*.3;
+if(moving&&!scoped){let wantTurn=-joyX*.6;turnOffset+=(wantTurn-turnOffset)*Math.min(1,dt*12);}
+else{turnOffset+=(0-turnOffset)*Math.min(1,dt*10);}
+let targetYaw=yaw+turnOffset*(1-scopeAmt);
+let diff=((targetYaw-faceYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
+faceYaw+=diff*Math.min(1,dt*14);
+player.rotation.y=faceYaw;
+if(!playerDead)body.rotation.x=.04+sprintAmt*.17+crouchAmt*.22+(!grounded?-.08:0);
+body.rotation.z=(moving?joyX*.12*(1-scopeAmt):0)+peekAmt*.22;
+if(!grounded){legL.rotation.x=-.65;legR.rotation.x=.45;}
+else if(crouchAmt>.5&&!moving){legL.rotation.x=-1.15;legR.rotation.x=.75;}
+else{
+legL.rotation.x=-Math.sin(walk)*(.65+sprintAmt*.45)+crouchAmt*-.35;
+legR.rotation.x=Math.sin(walk)*(.65+sprintAmt*.45)+crouchAmt*.35;
+}
+let pump=Math.sin(walk)*.85*sprintAmt;
+armL.rotation.x=-1.2*(1-sprintAmt)+pump;
+armL.rotation.z=-.5*(1-sprintAmt)-.08;
+armR.rotation.x=nadeEquipped?-2.9:(-1.45*(1-sprintAmt)-pump);
+armR.rotation.z=.2*(1-sprintAmt)+.08;
+gun.rotation.x=sprintAmt*.75-recoil*1.4;
+gun.position.y=1.84-sprintAmt*.3;
+gun.position.z=.48-recoil*.9;
+let camYaw=yaw+freeYaw;
+let camPitch=Math.max(-.3,Math.min(1,pitch+freePitch-recoil));
+let camDist=3.8-scopeAmt*1.9;
+let camLift=jumpY*.55-crouchAmt*.45;
+let crx=-Math.cos(camYaw),crz=Math.sin(camYaw);
+let headX=player.position.x+crx*peekAmt*.95;
+let headY=2.05+camLift;
+let headZ=player.position.z+crz*peekAmt*.95;
+let wantX=player.position.x-Math.sin(camYaw)*camDist*Math.cos(camPitch)+crx*peekAmt*.95;
+let wantY=1.9+Math.sin(camPitch)*camDist+camLift;
+let wantZ=player.position.z-Math.cos(camYaw)*camDist*Math.cos(camPitch)+crz*peekAmt*.95;
+tmpO.set(headX,headY,headZ);
+tmpD.set(wantX-headX,wantY-headY,wantZ-headZ);
+let camLen=tmpD.length()||1;
+tmpD.divideScalar(camLen);
+let wallD=rayWallDist(tmpO,tmpD);
+let useLen=Math.min(camLen,Math.max(.6,wallD-.25));
+camera.position.set(headX+tmpD.x*useLen,Math.max(.5,headY+tmpD.y*useLen),headZ+tmpD.z*useLen);
+camera.lookAt(player.position.x+Math.sin(camYaw)*3.2+crx*peekAmt*.95,2.3+camLift,player.position.z+Math.cos(camYaw)*3.2+crz*peekAmt*.95);
+if(scoped){
+scopeCam.position.copy(camera.position);
+scopeCam.quaternion.copy(camera.quaternion);
+renderer.setRenderTarget(scopeRT);
+renderer.render(scene,scopeCam);
+renderer.setRenderTarget(null);
+renderer.render(scene,camera);
+renderer.autoClear=false;
+renderer.render(hudScene,hudCam);
+renderer.autoClear=true;
+}else{renderer.render(scene,camera);}
+}
+animate();
+}
+</script><script src="https://village-fight-server.onrender.com/multi.js?v=57"></script></body></html>
