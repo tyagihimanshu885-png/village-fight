@@ -286,4 +286,141 @@ bots=[botObj(mate,mateS.parts,'Teammate','blue'),botObj(enemy,enemySoldier.parts
 let tracers=[],tracerIdx=0;
 for(let i=0;i<8;i++){
 let tg=new THREE.BufferGeometry();
-tg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+tg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));let tl=new THREE.Line(tg,new THREE.LineBasicMaterial({color:0xffe082,transparent:true,opacity:0}));
+tl.frustumCulled=false;scene.add(tl);
+tracers.push({line:tl,geo:tg,until:0});
+}
+function showTracer(x1,y1,z1,x2,y2,z2){
+let t=tracers[tracerIdx];tracerIdx=(tracerIdx+1)%tracers.length;
+let pos=t.geo.attributes.position.array;
+pos[0]=x1;pos[1]=y1;pos[2]=z1;pos[3]=x2;pos[4]=y2;pos[5]=z2;
+t.geo.attributes.position.needsUpdate=true;
+t.line.material.opacity=.85;t.until=gameTime+.06;
+}
+let trajGeo=new THREE.BufferGeometry();
+trajGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(42*3),3));
+let traj=new THREE.Points(trajGeo,new THREE.PointsMaterial({color:0xffffff,size:.22,depthTest:false,transparent:true,opacity:.95}));
+traj.frustumCulled=false;traj.visible=false;scene.add(traj);
+let blast=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xff7b1e,transparent:true,opacity:0}));
+blast.visible=false;scene.add(blast);
+let blastUntil=0;
+scene.children.forEach(function(child){
+if(child===player||child===enemy||child===traj||child===blast)return;
+if(tracers.some(t=>t.line===child))return;
+if(bots.some(b=>b.group===child))return;
+child.traverse(function(o){o.updateMatrix();o.matrixAutoUpdate=false});
+});
+let yaw=botsMode?blueSpawn.yaw:Math.PI/2,pitch=.16,joyX=0,joyY=0,walk=0,joyId=null,camId=null,lx=0,ly=0;
+let eyeId=null,ex=0,ey=0,freeYaw=0,freePitch=0;
+let faceYaw=yaw,sprintAmt=0,bob=0,turnOffset=0;
+let peekLId=null,peekRId=null,peekAmt=0,peekLX=0,peekLY=0,peekRX=0,peekRY=0;
+let jumpY=0,vy=0,grounded=true;
+let crouched=false,crouchAmt=0;
+let scoped=false,scopeAmt=0;
+let fireId=null,fireX=0,fireY=0,ammo=30,reloading=false;
+let gameTime=0,nextShot=0,recoil=0,flashUntil=0;
+let enemyHP=100,enemyDead=false,respawnAt=0,blueScore=0,redScore=0;
+let playerHP=100,playerDead=false,playerRespawnAt=0,healTimer=0;
+let playerState='alive',roundOver=false,roundResetAt=0;
+let reviveId=null,reviveProg=0,reviveNear=false,playerBeingRevived=false;
+let nadeEquipped=false,grenades=[];
+let audioCtx=null,noiseBuf=null,lastGunSound=0,lastStepSign=1,nextNadeTick=0;
+let joy=document.getElementById('joy'),stick=document.getElementById('stick'),sprintIcon=document.getElementById('sprint'),jumpBtn=document.getElementById('jump'),crouchBtn=document.getElementById('crouch'),scopeBtn=document.getElementById('scopeBtn'),eyeBtn=document.getElementById('eyeBtn'),fireBtn=document.getElementById('fire'),reloadBtn=document.getElementById('reload'),nadeBtn=document.getElementById('nadeBtn'),peekLBtn=document.getElementById('peekL'),peekRBtn=document.getElementById('peekR'),layoutBtn=document.getElementById('layoutBtn'),layoutBar=document.getElementById('layoutBar'),sizeRange=document.getElementById('sizeRange'),selName=document.getElementById('selName'),nadeCountEl=document.getElementById('nadeCount'),hpText=document.getElementById('hpText'),hpBar=document.getElementById('hpBar'),ammoText=document.getElementById('ammoText'),killFeed=document.getElementById('kill'),blueScoreEl=document.getElementById('blueScore'),redScoreEl=document.getElementById('redScore'),reviveBtn=document.getElementById('reviveBtn'),revivePct=document.getElementById('revivePct'),scopeBody=document.getElementById('scopeBody'),cross=document.getElementById('cross');
+if(botsMode)killFeed.innerHTML='2 vs 2 match 🏆<br><small>Sab bilkul fair hai</small>';
+let layoutIds=['joy','fire','jump','crouch','reload','scopeBtn','peekL','peekR','eyeBtn','nadeBtn','pause','layoutBtn','mini','score','hp','ammo','kill'];
+let layoutMode=false,selEl=null,dragEl=null,dragDX=0,dragDY=0;
+layoutIds.forEach(function(id){let el=document.getElementById(id);el.dataset.base=el.offsetWidth;el.dataset.baseH=el.offsetHeight;});
+function applyLayout(){
+try{
+let saved=JSON.parse(localStorage.getItem('vf_layout')||'{}');
+layoutIds.forEach(function(id){
+let s=saved[id];if(!s)return;
+let el=document.getElementById(id);
+el.style.left=s.x+'px';el.style.top=s.y+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform='none';
+el.style.width=s.w+'px';el.style.height=(s.h||s.w)+'px';
+});
+}catch(e){}
+joyReset();
+}
+function saveLayout(){
+let out={};
+layoutIds.forEach(function(id){
+let el=document.getElementById(id),r=el.getBoundingClientRect();
+out[id]={x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)};
+});
+try{localStorage.setItem('vf_layout',JSON.stringify(out))}catch(e){}
+}
+function setLayoutMode(v){
+layoutMode=v;hud.classList.toggle('editing',v);layoutBar.style.display=v?'flex':'none';
+if(!v&&selEl){selEl.classList.remove('sel');selEl=null}
+if(v)killFeed.innerHTML='Layout mode 🎮<br><small>Button, map, patti sab kheench ke rakho</small>';
+}
+document.getElementById('layoutSave').addEventListener('click',function(){saveLayout();setLayoutMode(false);killFeed.innerHTML='Layout save ho gaya 💾<br><small>Ab hamesha aisa hi rahega</small>';});
+document.getElementById('layoutReset').addEventListener('click',function(){
+try{localStorage.removeItem('vf_layout')}catch(e){}
+layoutIds.forEach(function(id){let el=document.getElementById(id);el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.width='';el.style.height='';el.style.transform='';});
+joyReset();killFeed.innerHTML='Layout reset ho gaya<br><small>Default layout aa gaya</small>';
+});
+sizeRange.addEventListener('input',function(){
+if(!selEl)return;
+let r=sizeRange.value/100;
+selEl.style.width=selEl.dataset.base*r+'px';selEl.style.height=selEl.dataset.baseH*r+'px';
+if(selEl===joy)joyReset();
+});
+function showAmmo(){ammoText.innerText=ammo+' / ∞'}
+function showHP(){hpText.innerText=Math.max(0,Math.ceil(playerHP));hpBar.style.width=Math.max(0,playerHP)+'%' }
+function setNadeEquip(v){
+nadeEquipped=v;handNade.visible=v;traj.visible=v;gun.visible=!v;
+nadeBtn.classList.toggle('on',v);
+fireBtn.innerText=v?'💣':'◎';fireBtn.style.fontSize=v?'44px':'';
+}
+function ac(){
+try{
+if(!audioCtx){
+audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+let len=audioCtx.sampleRate;
+noiseBuf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+let d=noiseBuf.getChannelData(0);
+for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+}
+if(audioCtx.state==='suspended')audioCtx.resume();
+return audioCtx;
+}catch(e){return null}
+}
+function burst(dur,type,f1,f2,vol,delay){
+let a=ac();if(!a||!noiseBuf)return;
+let t=a.currentTime+(delay||0);
+let src=a.createBufferSource();src.buffer=noiseBuf;src.loop=true;
+let f=a.createBiquadFilter();f.type=type;
+f.frequency.setValueAtTime(f1,t);
+f.frequency.exponentialRampToValueAtTime(Math.max(30,f2),t+dur);
+let g=a.createGain();
+g.gain.setValueAtTime(vol,t);
+g.gain.exponentialRampToValueAtTime(.001,t+dur);
+src.connect(f);f.connect(g);g.connect(a.destination);
+src.start(t);src.stop(t+dur+.02);
+}
+function tone(f1,f2,dur,type,vol,delay){
+let a=ac();if(!a)return;
+let t=a.currentTime+(delay||0);
+let o=a.createOscillator();o.type=type;
+o.frequency.setValueAtTime(f1,t);
+o.frequency.exponentialRampToValueAtTime(Math.max(25,f2),t+dur);
+let g=a.createGain();
+g.gain.setValueAtTime(vol,t);
+g.gain.exponentialRampToValueAtTime(.001,t+dur);
+o.connect(g);g.connect(a.destination);
+o.start(t);o.stop(t+dur+.02);
+}
+function gunSound(){if(gameTime-lastGunSound<.07)return;lastGunSound=gameTime;burst(.1,'lowpass',3200,300,.8,0);tone(150,45,.1,'triangle',.6,0);}
+function stepSound(fast){burst(.09,'lowpass',fast?650:480,120,fast?.4:.25,0);}
+function jumpSound(){burst(.18,'bandpass',500,1400,.3,0);}
+function landSound(){burst(.12,'lowpass',500,100,.45,0);}
+function scopeSound(open){burst(.05,'highpass',2000,4000,.35,0);burst(.05,'bandpass',2500,1200,.3,.07);}
+function reloadSound(){burst(.06,'bandpass',1800,700,.5,0);burst(.08,'bandpass',900,300,.6,.32);burst(.06,'bandpass',2200,900,.5,.72);burst(.09,'lowpass',1600,250,.7,1.08);}
+function pinSound(){tone(2600,3200,.07,'square',.1,0);burst(.06,'highpass',3000,5000,.35,.03);}
+function tickSound(){tone(2100,2100,.04,'square',.08,0)}
+function throwSound(){burst(.3,'bandpass',600,2200,.45,0);}
+function blastSound(){burst(.9,'lowpass',2500,45,1,0);tone(110,26,.85,'sine',.9,0);burst(.5,'lowpass',700,60,.7,.05);}
+function doReload(){
+if(reloading||ammo===30||nadeEquipped)return;
