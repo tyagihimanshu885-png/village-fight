@@ -624,4 +624,223 @@ let p=b.group.position;
 b.strafeT-=dt;
 if(b.strafeT<=0){b.strafeT=.55+Math.random()*.8;b.strafe=Math.random()<.5?-1:1}
 let reviveTarget=null,reviveIsPlayer=false;
-if(b.team==='blue'&&playerState==='knocked'){reviveIsPlayer=true}
+if(b.team==='blue'&&playerState==='knocked'){reviveIsPlayer=true}if(b.team==='red'){
+let other=bots.find(o=>o!==b&&o.team==='red'&&o.state==='knocked');
+if(other)reviveTarget=other;
+}
+if(reviveIsPlayer||reviveTarget){
+let tx=reviveIsPlayer?player.position.x:reviveTarget.group.position.x;
+let tz=reviveIsPlayer?player.position.z:reviveTarget.group.position.z;
+let dist=moveBot(b,tx,tz,dt,10.8,tx,tz);
+if(dist<=3){
+if(reviveIsPlayer)playerBeingRevived=true;
+else reviveTarget.beingRevived=true;
+b.reviveProg+=dt;
+if(b.reviveProg>=5){
+b.reviveProg=0;
+if(reviveIsPlayer){
+playerState='alive';playerDead=false;playerHP=50;showHP();body.rotation.x=0;
+killFeed.innerHTML='Teammate ne tumhe REVIVE kiya ✚<br><small>Health 50%</small>';
+}else{
+reviveTarget.state='alive';reviveTarget.hp=50;
+reviveTarget.group.rotation.x=0;reviveTarget.group.position.y=0;
+killFeed.innerHTML=reviveTarget.name+' REVIVE ho gaya ✚<br><small>Dusre enemy ne uthaya</small>';
+}
+}
+}else b.reviveProg=0;
+return;
+}
+b.reviveProg=0;
+let target=null,targetIsPlayer=false,bestDist=1e9;
+bots.forEach(function(o){
+if(o.team===b.team||o.state!=='alive')return;
+let d=Math.hypot(o.group.position.x-p.x,o.group.position.z-p.z);
+if(d<bestDist){bestDist=d;target=o;targetIsPlayer=false}
+});
+if(b.team==='red'&&playerState==='alive'){
+let d=Math.hypot(player.position.x-p.x,player.position.z-p.z);
+if(d<bestDist){bestDist=d;target=null;targetIsPlayer=true}
+}
+if(!target&&!targetIsPlayer)return;
+let tx=targetIsPlayer?player.position.x:target.group.position.x;
+let tz=targetIsPlayer?player.position.z:target.group.position.z;
+let dist=Math.hypot(tx-p.x,tz-p.z);
+b.losT-=dt;
+if(b.losT<=0){b.losT=.12+Math.random()*.05;b.los=dist<50&&hasLOS(p.x,p.z,tx,tz);}
+let los=b.los&&dist<50;
+if(los)b.react+=dt;else b.react=0;
+let mateDistToPlayer=Math.hypot(player.position.x-p.x,player.position.z-p.z);
+if(b.team==='blue'&&playerState==='alive'&&mateDistToPlayer>19&&dist>10){moveBot(b,player.position.x,player.position.z,dt,10.8,tx,tz);return;}
+if(b.hp<26&&los&&dist<20)b.retreat=1.4;
+if(b.retreat>0){
+b.retreat-=dt;
+let ax=p.x+(p.x-tx),az=p.z+(p.z-tz);
+moveBot(b,ax,az,dt,10.8,tx,tz);
+return;
+}
+if(!los){
+if(b.team==='blue'&&playerState==='alive'&&mateDistToPlayer>5.5){
+let fx=player.position.x-Math.sin(yaw)*3.5+Math.cos(yaw)*2.5;
+let fz=player.position.z-Math.cos(yaw)*3.5-Math.sin(yaw)*2.5;
+moveBot(b,fx,fz,dt,10.8);
+}else{moveBot(b,tx,tz,dt,10.8);}
+return;
+}
+let want=12;
+let dx=(tx-p.x)/dist,dz=(tz-p.z)/dist;
+let gx=p.x,gz=p.z;
+if(dist>want+2){gx=tx;gz=tz}
+else if(dist<6){gx=p.x-dx*5;gz=p.z-dz*5}
+gx+=-dz*b.strafe*4.5;gz+=dx*b.strafe*4.5;
+moveBot(b,gx,gz,dt,dist>want+2?10.8:5.94,tx,tz);
+b.nadeCd-=dt;
+if(b.nadeCd<=0&&dist>9&&dist<26){b.nadeCd=10+Math.random()*8;botThrowNade(b,tx,tz);}
+if(b.ammo<=0&&gameTime>=b.reloadUntil){b.ammo=30;}
+if(b.react>.3&&gameTime>=b.nextShot&&dist<46&&b.ammo>0){
+botShoot(b,target,targetIsPlayer,dist);
+b.ammo--;b.nextShot=gameTime+.11;
+if(b.ammo<=0)b.reloadUntil=gameTime+4;
+}
+});
+separateBodies();
+}
+function shoot(){
+if(reloading||playerDead||eyeId!==null||nadeEquipped||roundOver||reviveId!==null)return;
+if(ammo<=0){doReload();return}
+ammo--;showAmmo();gunSound();
+flash.visible=true;flashUntil=gameTime+.05;
+recoil=Math.min(.09,recoil+.035);
+let elev=.1-pitch*.58;
+let dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev));
+let spread=scoped?.0015:.008;
+dir.x+=(Math.random()-.5)*spread;dir.y+=(Math.random()-.5)*spread;dir.z+=(Math.random()-.5)*spread;
+dir.normalize();
+let rx=-Math.cos(yaw),rz=Math.sin(yaw);
+let origin=new THREE.Vector3(player.position.x+Math.sin(yaw)*.6+rx*peekAmt*.85,1.95+jumpY-crouchAmt*.5,player.position.z+Math.cos(yaw)*.6+rz*peekAmt*.85);
+let wallT=rayWallDist(origin,dir);
+let end=origin.clone().add(dir.clone().multiplyScalar(wallT));
+if(botsMode){
+let bestBot=null,bestT=wallT,bestPoint=null,bestHead=false;
+bots.forEach(function(b){
+if(b.state==='finished'||b.team==='blue')return;
+let cy=b.state==='knocked'?.45:1.35;
+let center=new THREE.Vector3(b.group.position.x,cy,b.group.position.z);
+let toC=center.clone().sub(origin);
+let t=toC.dot(dir);
+if(t>0&&t<bestT){
+let closest=origin.clone().add(dir.clone().multiplyScalar(t));
+if(closest.distanceTo(center)<.95){bestBot=b;bestT=t;bestPoint=closest;bestHead=closest.y>1.95;}
+}
+});
+if(bestBot){
+end=bestPoint;
+cross.style.color='#ff2a1e';
+setTimeout(()=>cross.style.color='#fff',90);
+damageBot(bestBot,bestHead?20:12,bestHead?'Headshot! 🎯':'Goli lagi!');
+}
+}else if(!enemyDead){
+let center=new THREE.Vector3(enemy.position.x,1.35,enemy.position.z);
+let toC=center.clone().sub(origin);
+let t=toC.dot(dir);
+if(t>0&&t<wallT){
+let closest=origin.clone().add(dir.clone().multiplyScalar(t));
+let dist=closest.distanceTo(center);
+if(dist<.95){
+end=closest;
+let head=closest.y>1.95;
+cross.style.color='#ff2a1e';
+setTimeout(()=>cross.style.color='#fff',90);
+damageEnemy(head?20:12,head?'Headshot! 🎯':'Goli lagi!');
+}
+}
+}
+let muzzle=new THREE.Vector3();
+flash.getWorldPosition(muzzle);
+showTracer(muzzle.x,muzzle.y,muzzle.z,end.x,end.y,end.z);
+if(window.VFshot)VFshot(end.x,end.y,end.z);
+if(ammo===0)doReload();
+}
+function nadeStart(){
+let elev=.1-pitch*.58;
+let dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev));
+dir.y+=.65;dir.normalize();
+let power=Math.max(8,Math.min(27,22-pitch*14));
+let rx=-Math.cos(yaw),rz=Math.sin(yaw);
+let side=.5+peekAmt*.85;
+let from=new THREE.Vector3(player.position.x+Math.sin(yaw)*.7+rx*side,2.45+jumpY,player.position.z+Math.cos(yaw)*.7+rz*side);
+return{from:from,vel:dir.multiplyScalar(power)};
+}
+function insideBox(p,c,r){return p.x+r>c.x1&&p.x-r<c.x2&&p.z+r>c.z1&&p.z-r<c.z2&&p.y<c.top;}
+function updateTraj(){
+let s=nadeStart();
+let p=s.from.clone(),v=s.vel.clone();
+let pos=trajGeo.attributes.position.array;
+let stopped=false;
+for(let i=0;i<42;i++){
+if(!stopped){
+for(let c of colliders){if(insideBox(p,c,.1)){stopped=true;break}}
+if(p.y<=.15)stopped=true;
+}
+pos[i*3]=p.x;pos[i*3+1]=Math.max(.15,p.y);pos[i*3+2]=p.z;
+if(!stopped){v.y-=20*.08;p.add(v.clone().multiplyScalar(.08));}
+}
+trajGeo.attributes.position.needsUpdate=true;
+}
+function throwNade(){
+if(playerDead||roundOver)return;
+throwSound();
+let s=nadeStart();
+let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));
+mesh.position.copy(s.from);mesh.castShadow=true;scene.add(mesh);
+grenades.push({mesh:mesh,vel:s.vel,landedAt:0});
+if(window.VFthrow)VFthrow(s.from,s.vel);
+killFeed.innerHTML='Grenade gaya 💣<br><small>Girne ke 2 sec baad blast</small>';
+}
+function blastBlocked(from,to){
+let d=new THREE.Vector3(to.x-from.x,to.y-from.y,to.z-from.z);
+for(let c of colliders){
+if(c.top<=2.21&&to.x>c.x1&&to.x<c.x2&&to.z>c.z1&&to.z<c.z2)continue;
+let tmin=0,tmax=1,ok=true;
+let mins=[c.x1,0,c.z1],maxs=[c.x2,c.top,c.z2];
+let o=[from.x,from.y,from.z],dd=[d.x,d.y,d.z];
+for(let a=0;a<3;a++){
+if(Math.abs(dd[a])<.0001){if(o[a]<mins[a]||o[a]>maxs[a]){ok=false;break}}
+else{
+let t1=(mins[a]-o[a])/dd[a],t2=(maxs[a]-o[a])/dd[a];
+if(t1>t2){let tmp=t1;t1=t2;t2=tmp}
+tmin=Math.max(tmin,t1);tmax=Math.min(tmax,t2);
+if(tmin>tmax){ok=false;break}
+}
+}
+if(ok&&tmax>.02&&tmin<.98)return true;
+}
+return false;
+}
+function explode(g){
+blastSound();
+blast.position.copy(g.mesh.position);
+blast.position.y=Math.max(.6,blast.position.y);
+blast.scale.set(.5,.5,.5);
+blast.material.opacity=.9;blast.visible=true;
+blastUntil=gameTime+.45;
+if(g.remote){scene.remove(g.mesh);return;}
+let gp=g.mesh.position;
+function dmgFor(dist){return dist<=3?100:(dist<=6?60:0)}
+let from=new THREE.Vector3(gp.x,gp.y+.3,gp.z);
+let pTo=new THREE.Vector3(player.position.x,1.2+jumpY,player.position.z);
+let pDist=Math.hypot(player.position.x-gp.x,player.position.z-gp.z);
+let pDmg=dmgFor(pDist);
+let pCover=pDmg>0&&blastBlocked(from,pTo);
+if(pCover)pDmg=0;
+let anyHit=false;
+if(botsMode){
+bots.forEach(function(b){
+if(b.state==='finished')return;
+let to=new THREE.Vector3(b.group.position.x,1.2,b.group.position.z);
+let dist=Math.hypot(b.group.position.x-gp.x,b.group.position.z-gp.z);
+let dmg=dmgFor(dist);
+if(dmg>0&&blastBlocked(from,to))dmg=0;
+if(dmg>0){anyHit=true;damageBot(b,dmg,'Frag Grenade 💣')}
+});
+}else{
+let eTo=new THREE.Vector3(enemy.position.x,1.2,enemy.position.z);
