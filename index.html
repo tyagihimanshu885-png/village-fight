@@ -843,4 +843,135 @@ if(dmg>0&&blastBlocked(from,to))dmg=0;
 if(dmg>0){anyHit=true;damageBot(b,dmg,'Frag Grenade 💣')}
 });
 }else{
-let eTo=new THREE.Vector3(enemy.position.x,1.2,enemy.position.z);
+let eTo=new THREE.Vector3(enemy.position.x,1.2,enemy.position.z);let eDist=Math.hypot(enemy.position.x-gp.x,enemy.position.z-gp.z);
+let eDmg=dmgFor(eDist);
+if(eDmg>0&&blastBlocked(from,eTo))eDmg=0;
+if(eDmg>0){anyHit=true;damageEnemy(eDmg,'Frag Grenade 💣')}
+}
+if(pDmg>0){anyHit=true;damagePlayer(pDmg)}
+if(!anyHit)killFeed.innerHTML='Blast hua 💥<br><small>'+(pCover?'Cover ke peeche bach gaya 🛡️':'Kisi ko nahi laga')+'</small>';
+scene.remove(g.mesh);
+}function joyCenter(){let r=joy.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+function onBtn(t,el,pad){let r=el.getBoundingClientRect();return Math.hypot(t.clientX-(r.left+r.width/2),t.clientY-(r.top+r.height/2))<r.width/2+pad}
+function setCrouch(v){crouched=v;crouchBtn.classList.toggle('on',crouched)}
+function setScope(v){
+if(nadeEquipped&&v)return;
+scoped=v;scopeSound(scoped);
+scopeBtn.classList.toggle('on',scoped);
+scopeBody.style.display=scoped?'block':'none';
+cross.style.display=scoped?'none':'block';
+body.visible=!scoped;
+if(scoped){freeYaw=0;freePitch=0}
+}
+function doJump(){
+if(!grounded||playerDead)return;
+if(crouched)setCrouch(false);
+grounded=false;vy=9.5;jumpSound();
+jumpBtn.classList.add('on');
+setTimeout(()=>jumpBtn.classList.remove('on'),180);
+}
+function joyMove(t){let c=joyCenter();let dx=t.clientX-c.x,dy=t.clientY-c.y;let R=joy.offsetWidth*.36;let d=Math.min(R,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joyX=Math.cos(a)*d/R;joyY=Math.sin(a)*d/R;let half=joy.offsetWidth/2-stick.offsetWidth/2;stick.style.left=half+Math.cos(a)*d+'px';stick.style.top=half+Math.sin(a)*d+'px'}
+function joyReset(){joyId=null;joyX=joyY=0;let half=joy.offsetWidth/2-stick.offsetWidth/2;stick.style.left=half+'px';stick.style.top=half+'px'}
+applyLayout();
+addEventListener('touchstart',e=>{
+if(e.target.closest&&e.target.closest('#layoutBar'))return;
+if(e.target.closest&&e.target.closest('#roomBox'))return;
+ac();
+if(layoutMode){
+let t=e.changedTouches[0];
+let el=t.target.closest?t.target.closest('.btn,#joy,#mini,#score,#hp,#ammo,#kill'):null;
+if(el&&layoutIds.indexOf(el.id)>=0){
+if(selEl)selEl.classList.remove('sel');
+selEl=el;selEl.classList.add('sel');
+selName.innerText=el.id;
+sizeRange.value=Math.round(el.offsetWidth/el.dataset.base*100);
+dragEl=el;
+let r=el.getBoundingClientRect();
+dragDX=t.clientX-r.left;dragDY=t.clientY-r.top;
+el.style.left=r.left+'px';el.style.top=r.top+'px';el.style.right='auto';el.style.bottom='auto';el.style.transform='none';
+}
+e.preventDefault();return;
+}
+for(let t of e.changedTouches){
+let c=joyCenter();
+let onJoy=Math.hypot(t.clientX-c.x,t.clientY-c.y)<joy.offsetWidth/2+16;
+if(reviveNear&&reviveId===null&&onBtn(t,reviveBtn,14)){
+reviveId=t.identifier;reviveBtn.classList.add('on');
+killFeed.innerHTML='Revive ho raha hai ✚<br><small>Button dabaye rakho, HP ghatni ruk gayi</small>';
+}else if(onBtn(t,layoutBtn,10)){setLayoutMode(true);
+}else if(onBtn(t,peekLBtn,8)&&peekLId===null){peekLId=t.identifier;peekLBtn.classList.add('on');peekLX=t.clientX;peekLY=t.clientY;
+}else if(onBtn(t,peekRBtn,8)&&peekRId===null){peekRId=t.identifier;peekRBtn.classList.add('on');peekRX=t.clientX;peekRY=t.clientY;
+}else if(onBtn(t,fireBtn,10)&&fireId===null){
+if(nadeEquipped){throwNade();setNadeEquip(false);}
+else{fireId=t.identifier;fireBtn.classList.add('on');fireX=t.clientX;fireY=t.clientY;}
+}else if(onBtn(t,nadeBtn,12)){
+if(nadeEquipped){setNadeEquip(false);killFeed.innerHTML='Grenade wapas rakh liya<br><small>Banduk haath me 🔫</small>';}
+else if(!playerDead){
+if(scoped)setScope(false);
+setNadeEquip(true);pinSound();nextNadeTick=gameTime+.55;
+killFeed.innerHTML='Grenade haath me 💣<br><small>Fire button se fiko, dobara grenade dabao to wapas</small>';
+}
+}else if(onBtn(t,reloadBtn,10)){doReload();
+}else if(onBtn(t,eyeBtn,24)&&eyeId===null&&!scoped){eyeId=t.identifier;ex=t.clientX;ey=t.clientY;eyeBtn.classList.add('on');cross.style.display='none';
+}else if(onBtn(t,scopeBtn,12)){setScope(!scoped);
+}else if(onBtn(t,jumpBtn,12)){doJump();
+}else if(onBtn(t,crouchBtn,12)){if(grounded)setCrouch(!crouched);
+}else if(onJoy&&joyId===null){joyId=t.identifier;joyMove(t);
+}else if(!onJoy&&camId===null&&t.clientX>innerWidth*.35){camId=t.identifier;lx=t.clientX;ly=t.clientY;
+}
+}e.preventDefault()},{passive:false});
+addEventListener('touchmove',e=>{
+if(e.target.closest&&e.target.closest('#layoutBar'))return;
+if(e.target.closest&&e.target.closest('#roomBox'))return;
+if(layoutMode){
+if(dragEl){
+let t=e.changedTouches[0];
+let x=Math.max(0,Math.min(innerWidth-dragEl.offsetWidth,t.clientX-dragDX));
+let y=Math.max(0,Math.min(innerHeight-dragEl.offsetHeight,t.clientY-dragDY));
+dragEl.style.left=x+'px';dragEl.style.top=y+'px';
+}
+e.preventDefault();return;
+}
+for(let t of e.changedTouches){
+let sens=scoped?.0013:.0055;
+if(t.identifier===fireId){yaw-=(t.clientX-fireX)*sens;pitch=Math.max(-.35,Math.min(.9,pitch+(t.clientY-fireY)*sens*.82));fireX=t.clientX;fireY=t.clientY;}
+else if(t.identifier===peekLId){yaw-=(t.clientX-peekLX)*sens;pitch=Math.max(-.35,Math.min(.9,pitch+(t.clientY-peekLY)*sens*.82));peekLX=t.clientX;peekLY=t.clientY;}
+else if(t.identifier===peekRId){yaw-=(t.clientX-peekRX)*sens;pitch=Math.max(-.35,Math.min(.9,pitch+(t.clientY-peekRY)*sens*.82));peekRX=t.clientX;peekRY=t.clientY;}
+else if(t.identifier===eyeId){freeYaw-=(t.clientX-ex)*.007;freePitch=Math.max(-.45,Math.min(.55,freePitch+(t.clientY-ey)*.005));ex=t.clientX;ey=t.clientY;}
+else if(t.identifier===joyId)joyMove(t);
+else if(t.identifier===camId){yaw-=(t.clientX-lx)*sens;pitch=Math.max(-.35,Math.min(.9,pitch+(t.clientY-ly)*sens*.82));lx=t.clientX;ly=t.clientY}
+}e.preventDefault()},{passive:false});
+function touchEnd(e){
+if(layoutMode){dragEl=null;return}
+for(let t of e.changedTouches){
+if(t.identifier===joyId)joyReset();
+if(t.identifier===camId)camId=null;
+if(t.identifier===reviveId){
+reviveId=null;reviveProg=0;reviveBtn.classList.remove('on');revivePct.innerText='REVIVE';
+if(botsMode&&bots[0].state==='knocked')killFeed.innerHTML='Revive ruk gaya ✚<br><small>Teammate ki HP fir ghatni shuru</small>';
+}
+if(t.identifier===peekLId){peekLId=null;peekLBtn.classList.remove('on')}
+if(t.identifier===peekRId){peekRId=null;peekRBtn.classList.remove('on')}
+if(t.identifier===fireId){fireId=null;fireBtn.classList.remove('on')}
+if(t.identifier===eyeId){eyeId=null;eyeBtn.classList.remove('on');if(!scoped)cross.style.display='block';}
+}}
+addEventListener('touchend',touchEnd);
+addEventListener('touchcancel',touchEnd);
+function hit(x,z){let r=.55;for(let c of colliders){if(c.top<2.2)continue;if(x+r>c.x1&&x-r<c.x2&&z+r>c.z1&&z-r<c.z2)return true}return false}
+window.VF={scene:scene,player:player,body:body,bots:bots,tex:tex,damageBot:damageBot,damagePlayer:damagePlayer,showHP:showHP,resetRound:resetRound,getYaw:function(){return yaw},setYaw:function(v){yaw=v;faceYaw=v},getHP:function(){return playerHP},setHP:function(v){playerHP=v;showHP()},getState:function(){return playerState},setState:function(v){playerState=v;playerDead=v!=='alive'},getScore:function(){return[blueScore,redScore]},showTracer:showTracer,gunSound:gunSound,getPose:function(){return{pitch:pitch,jumpY:jumpY,crouchAmt:crouchAmt,peekAmt:peekAmt,scoped:scoped}},spawnNade:function(f,v){let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));mesh.position.set(f.x,f.y,f.z);mesh.castShadow=true;scene.add(mesh);grenades.push({mesh:mesh,vel:new THREE.Vector3(v.x,v.y,v.z),landedAt:0,remote:true});},setScore:function(b,r){blueScore=b;redScore=r;blueScoreEl.innerText=b;redScoreEl.innerText=r;}}};
+let clock=new THREE.Clock();
+let frame=0,timeSum=0,timeCount=0;
+function animate(){requestAnimationFrame(animate);
+let dt=Math.min(clock.getDelta(),.04);
+gameTime+=dt;frame++;
+if(frame%10===0)drawMini();
+timeSum+=dt;timeCount++;
+if(timeCount>=60){
+let avg=timeSum/timeCount;timeSum=0;timeCount=0;
+if(avg>.02&&pixelRatio>.85){pixelRatio=Math.max(.85,pixelRatio-.1);renderer.setPixelRatio(pixelRatio);}
+else if(avg<.013&&pixelRatio<1.2){pixelRatio=Math.min(1.2,pixelRatio+.05);renderer.setPixelRatio(pixelRatio);}
+}
+if(frame%4===0)renderer.shadowMap.needsUpdate=true;
+if(botsMode&&roundOver&&gameTime>=roundResetAt)resetRound();
+if(botsMode&&!roundOver&&!layoutMode&&gameMode!=='multi')updateBots(dt);
+if(window.VFtick)VFtick(dt);
