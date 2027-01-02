@@ -1091,7 +1091,7 @@ if(moving){
 let fwd=-joyY;
 speed=(crouched?3.5:6.01)*mag;
 if(scoped)speed*=.2;
-if(fireId!==null)speed*=.55;
+if(fireId!==null)speed=Math.min(speed,4.7*mag);
 if(peekAmt!==0)speed*=.6;
 let fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);
 let vx=(fx*fwd+rx*joyX),vz=(fz*fwd+rz*joyX);
