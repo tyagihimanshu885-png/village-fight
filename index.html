@@ -1159,4 +1159,31 @@ renderer.autoClear=true;
 }else{renderer.render(scene,camera);}
 }
 animate();}
-</script><script src="https://village-fight-server.onrender.com/multi.js?v=59"></script></body></html>
+</script><script src="https://village-fight-server.onrender.com/multi.js?v=59"></script><script>
+(function(){
+  var btn=document.querySelector('button[onclick="enterRoom()"]');
+  if(!btn)return;
+  var asliText=btn.textContent, koshish=0;
+  function taiyaar(){
+    btn.disabled=false;
+    btn.textContent=asliText;
+    btn.style.opacity='1';
+  }
+  function jagao(){
+    if(typeof enterRoom==='function'){taiyaar();return;}
+    koshish++;
+    btn.disabled=true;
+    btn.style.opacity='.65';
+    btn.textContent='⏳ SERVER JAG RAHA HAI...'+(koshish>1?' ('+koshish+')':'');
+    var s=document.createElement('script');
+    s.src='https://village-fight-server.onrender.com/multi.js?v='+Date.now();
+    s.onload=function(){
+      if(typeof enterRoom==='function')taiyaar();
+      else setTimeout(jagao,4000);
+    };
+    s.onerror=function(){setTimeout(jagao,4000);};
+    document.body.appendChild(s);
+  }
+  jagao();
+})();
+</script></body></html>
