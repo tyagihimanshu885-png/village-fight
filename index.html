@@ -635,7 +635,7 @@ if(other)reviveTarget=other;
 if(reviveIsPlayer||reviveTarget){
 let tx=reviveIsPlayer?player.position.x:reviveTarget.group.position.x;
 let tz=reviveIsPlayer?player.position.z:reviveTarget.group.position.z;
-let dist=moveBot(b,tx,tz,dt,10.8,tx,tz);
+let dist=moveBot(b,tx,tz,dt,6.01,tx,tz);
 if(dist<=3){
 if(reviveIsPlayer)playerBeingRevived=true;
 else reviveTarget.beingRevived=true;
@@ -674,20 +674,20 @@ if(b.losT<=0){b.losT=.12+Math.random()*.05;b.los=dist<50&&hasLOS(p.x,p.z,tx,tz);
 let los=b.los&&dist<50;
 if(los)b.react+=dt;else b.react=0;
 let mateDistToPlayer=Math.hypot(player.position.x-p.x,player.position.z-p.z);
-if(b.team==='blue'&&playerState==='alive'&&mateDistToPlayer>19&&dist>10){moveBot(b,player.position.x,player.position.z,dt,10.8,tx,tz);return;}
+if(b.team==='blue'&&playerState==='alive'&&mateDistToPlayer>19&&dist>10){moveBot(b,player.position.x,player.position.z,dt,6.01,tx,tz);return;}
 if(b.hp<26&&los&&dist<20)b.retreat=1.4;
 if(b.retreat>0){
 b.retreat-=dt;
 let ax=p.x+(p.x-tx),az=p.z+(p.z-tz);
-moveBot(b,ax,az,dt,10.8,tx,tz);
+moveBot(b,ax,az,dt,6.01,tx,tz);
 return;
 }
 if(!los){
 if(b.team==='blue'&&playerState==='alive'&&mateDistToPlayer>5.5){
 let fx=player.position.x-Math.sin(yaw)*3.5+Math.cos(yaw)*2.5;
 let fz=player.position.z-Math.cos(yaw)*3.5-Math.sin(yaw)*2.5;
-moveBot(b,fx,fz,dt,10.8);
-}else{moveBot(b,tx,tz,dt,10.8);}
+moveBot(b,fx,fz,dt,6.01);
+}else{moveBot(b,tx,tz,dt,6.01);}
 return;
 }
 let want=12;
@@ -696,7 +696,7 @@ let gx=p.x,gz=p.z;
 if(dist>want+2){gx=tx;gz=tz}
 else if(dist<6){gx=p.x-dx*5;gz=p.z-dz*5}
 gx+=-dz*b.strafe*4.5;gz+=dx*b.strafe*4.5;
-moveBot(b,gx,gz,dt,dist>want+2?10.8:5.94,tx,tz);
+moveBot(b,gx,gz,dt,dist>want+2?6.01:5.94,tx,tz);
 b.nadeCd-=dt;
 if(b.nadeCd<=0&&dist>9&&dist<26){b.nadeCd=10+Math.random()*8;botThrowNade(b,tx,tz);}
 if(b.ammo<=0&&gameTime>=b.reloadUntil){b.ammo=30;}
@@ -1089,7 +1089,7 @@ sprintIcon.style.opacity=sprinting?1:.35;
 let speed=0;
 if(moving){
 let fwd=-joyY;
-speed=(crouched?5.4:10.8)*mag;
+speed=(crouched?5.4:6.01)*mag;
 if(scoped)speed*=.2;
 if(fireId!==null)speed*=.55;
 if(peekAmt!==0)speed*=.6;
