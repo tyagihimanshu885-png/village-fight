@@ -1013,9 +1013,9 @@ if(playerHP<=0){playerState='finished';playerHP=0;showHP();killFeed.innerHTML='T
 healTimer+=dt;
 if(healTimer>=2){
 healTimer=0;
-if(!playerDead&&playerHP<100){playerHP=Math.min(100,playerHP+10);showHP();hpBar.style.background='#5f5';setTimeout(()=>hpBar.style.background='#ddd',350);}
-if(botsMode){bots.forEach(function(b){if(b.state==='alive'&&b.hp<100)b.hp=Math.min(100,b.hp+10);});}
-else if(!enemyDead&&enemyHP<100){enemyHP=Math.min(100,enemyHP+10);}
+if(!playerDead&&playerHP<100){playerHP=Math.min(100,playerHP+6);showHP();hpBar.style.background='#5f5';setTimeout(()=>hpBar.style.background='#ddd',350);}
+if(botsMode){bots.forEach(function(b){if(b.state==='alive'&&b.hp<100)b.hp=Math.min(100,b.hp+6);});}
+else if(!enemyDead&&enemyHP<100){enemyHP=Math.min(100,enemyHP+6);}
 }
 if(!layoutMode&&fireId!==null&&eyeId===null&&gameTime>=nextShot){shoot();nextShot=gameTime+.11;}
 if(nadeEquipped&&gameTime>=nextNadeTick){tickSound();nextNadeTick=gameTime+.55;}
