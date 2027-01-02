@@ -455,10 +455,12 @@ if(b.state==='finished'||roundOver)return;
 if(b.state==='alive'){
 b.hp-=dmg;
 if(b.hp<=0){
-b.hp=100;b.state='knocked';b.reviveProg=0;
+let mateAlive=b.team==='red'?bots.some(o=>o!==b&&o.team==='red'&&o.state==='alive'):playerState==='alive';
+if(!mateAlive){b.hp=0;b.state='finished';b.group.rotation.x=-Math.PI/2;b.group.position.y=.35;killFeed.innerHTML=b.name+' FINISH ho gaya 💀<br><small>Last banda tha</small>';checkRound();}
+else{b.hp=100;b.state='knocked';b.reviveProg=0;
 b.group.rotation.x=-Math.PI/2;b.group.position.y=.35;
 killFeed.innerHTML=b.name+' KNOCK ho gaya 🩸<br><small>HP har second 5% kam hogi</small>';
-checkRound();
+checkRound();}
 }else if(!silent){killFeed.innerHTML=how+'<br><small>'+b.name+' HP '+Math.ceil(b.hp)+'</small>';}
 }else if(b.state==='knocked'){
 b.hp-=dmg;
