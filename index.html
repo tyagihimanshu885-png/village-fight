@@ -480,6 +480,7 @@ player.position.set(blueSpawn.x,0,blueSpawn.z);
 yaw=blueSpawn.yaw;faceYaw=yaw;turnOffset=0;
 ammo=30;reloading=false;reloadBtn.classList.remove('on');showAmmo();
 bots.forEach(function(b){
+if(b.state==='empty'){b.group.visible=false;return;}
 b.hp=100;b.state='alive';b.reviveProg=0;b.react=0;b.ammo=30;b.reloadUntil=0;b.stuckT=0;
 b.group.position.set(b.sx,0,b.sz);
 b.group.rotation.set(0,b.syaw,0);
