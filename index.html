@@ -93,7 +93,7 @@ button{width:220px;padding:9px;font-size:17px;font-weight:bold;border:0;border-r
 <div id="ammo"><span id="ammoText">30 / ∞</span><br><small style="font-size:12px">AUTO 🔫</small></div>
 <div id="layoutBar"><span id="selName">Button chuno</span><span>Size</span><input id="sizeRange" type="range" min="55" max="170" value="100"><button id="layoutSave">💾 SAVE</button><button id="layoutReset" class="small">RESET</button></div>
 </div><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>let started=false,loading=false,gameMode='training',gameTime=0;window.botsMode=false;window.trainingMode=false;window.multiplayer=false;window.isHost=false;window.roomCode='';window.playerName='';window.kills=0;window.score=0;window.wave=1;window.paused=false;window.gameOver=false;
+<script>let started=false,loading=false,gameMode='training',gameTime=0;window.botsMode=false;window.trainingMode=false;window.multiplayer=false;window.isHost=false;window.roomCode='';window.playerName='';window.kills=0;window.score=0;window.wave=1;window.paused=false;window.gameOver=false;window.reviveId=null;window.reviveTimer=0;window.reviving=false;window.reviveTarget=null;window.knocked=false;
 function goFull(){try{let el=document.documentElement;let p=el.requestFullscreen?el.requestFullscreen():(el.webkitRequestFullscreen?el.webkitRequestFullscreen():null);if(p&&p.catch)p.catch(function(){});if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});}catch(e){}}
 function startGame(mode){
 gameMode=mode||'training';goFull();
