@@ -270,7 +270,7 @@ let enemy=enemySoldier.group;
 enemy.scale.set(.88,.88,.88);
 enemy.position.set(botsMode?redSpawn.x:10,0,botsMode?redSpawn.z:-4);
 enemy.rotation.y=botsMode?redSpawn.yaw:-Math.PI/2;
-scene.add(enemy);
+scene.add(enemy);window.__enemy=enemy;window.__enemyParts=enemySoldier.parts;
 if(!botsMode)addCol(10,-4,1.1,1.1,2.2,true);
 let bots=[];
 if(botsMode){
