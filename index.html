@@ -798,7 +798,7 @@ let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshStandar
 mesh.position.copy(s.from);mesh.castShadow=true;scene.add(mesh);
 grenades.push({mesh:mesh,vel:s.vel,landedAt:0});
 if(window.VFthrow)VFthrow(s.from,s.vel);
-killFeed.innerHTML='Grenade gaya 💣<br><small>Girne ke 2 sec baad blast</small>';
+killFeed.innerHTML='Grenade gaya 💣<br><small>Girne ke 1 sec baad blast</small>';
 }
 function blastBlocked(from,to){
 let d=new THREE.Vector3(to.x-from.x,to.y-from.y,to.z-from.z);
@@ -1054,7 +1054,7 @@ g.vel.x*=.72;g.vel.z*=.72;
 }
 if(g.landedAt>0){
 g.mesh.material.color.setHex(Math.floor(gameTime*10)%2?0xff2a1e:0x3d4a2e);
-if(gameTime-g.landedAt>=2){explode(g);grenades.splice(i,1);}
+if(gameTime-g.landedAt>=1){explode(g);grenades.splice(i,1);}
 }
 }
 if(blast.visible){
