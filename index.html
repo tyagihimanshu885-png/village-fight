@@ -441,7 +441,7 @@ if(!botsMode||roundOver)return;
 let red=bots.filter(b=>b.team==='red'&&b.state!=='empty');
 let redDown=red.length>0&&red.every(b=>b.state!=='alive')&&red.some(b=>b.state==='finished');
 let mate=bots[0];
-let blueDown=(playerState==='finished'&&mate.state!=='alive')||(playerState==='knocked'&&(mate.state==='knocked'||mate.state==='finished'));
+let blueDown=(playerState==='finished'&&mate.state!=='alive')||(playerState==='knocked'&&(mate.state==='finished'));
 if(redDown){
 roundOver=true;roundResetAt=gameTime+3;blueScore++;blueScoreEl.innerText=blueScore;
 killFeed.innerHTML='YOU WIN THIS ROUND 🏆<br><small>Score '+blueScore+' - '+redScore+', naya round ped se shuru hoga</small>';
