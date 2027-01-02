@@ -492,7 +492,8 @@ if(playerState==='finished'||roundOver)return;
 if(playerState==='alive'){
 playerHP-=dmg;showHP();
 if(playerHP<=0){
-playerState='knocked';playerHP=100;showHP();
+if(bots[0].state!=='alive'){playerState='finished';playerHP=0;showHP();playerDead=true;body.rotation.x=-Math.PI/2;setNadeEquip(false);killFeed.innerHTML='Tum FINISH ho gaye 💀<br><small>Last bande the</small>';checkRound();}
+else{playerState='knocked';playerHP=100;showHP();
 playerDead=true;body.rotation.x=-Math.PI/2;setNadeEquip(false);
 killFeed.innerHTML='Tum KNOCK ho gaye 🩸<br><small>Teammate revive karne aa raha hai</small>';
 checkRound();
