@@ -696,7 +696,7 @@ let gx=p.x,gz=p.z;
 if(dist>want+2){gx=tx;gz=tz}
 else if(dist<6){gx=p.x-dx*5;gz=p.z-dz*5}
 gx+=-dz*b.strafe*4.5;gz+=dx*b.strafe*4.5;
-moveBot(b,gx,gz,dt,dist>want+2?6.01:5.94,tx,tz);
+moveBot(b,gx,gz,dt,dist>want+2?6.01:4.7,tx,tz);
 b.nadeCd-=dt;
 if(b.nadeCd<=0&&dist>9&&dist<26){b.nadeCd=10+Math.random()*8;botThrowNade(b,tx,tz);}
 if(b.ammo<=0&&gameTime>=b.reloadUntil){b.ammo=30;}
