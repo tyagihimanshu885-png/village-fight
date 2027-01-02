@@ -754,7 +754,7 @@ end=closest;
 let head=closest.y>1.95;
 cross.style.color='#ff2a1e';
 setTimeout(()=>cross.style.color='#fff',90);
-damageEnemy(head?20:12,head?'Headshot! 🎯':'Goli lagi!');
+damageEnemy(head?20:12,head?'HeadshoresetRoundlagi!');
 }
 }
 }
@@ -962,7 +962,7 @@ if(t.identifier===eyeId){eyeId=null;eyeBtn.classList.remove('on');if(!scoped)cro
 addEventListener('touchend',touchEnd);
 addEventListener('touchcancel',touchEnd);
 function hit(x,z){let r=.55;for(let c of colliders){if(c.top<2.2)continue;if(x+r>c.x1&&x-r<c.x2&&z+r>c.z1&&z-r<c.z2)return true}return false}
-window.VF={scene:scene,player:player,body:body,bots:bots,tex:tex,damageBot:damageBot,damagePlayer:damagePlayer,showHP:showHP,resetRound:resetRound,getYaw:function(){return yaw},setYaw:function(v){yaw=v;faceYaw=v},getHP:function(){return playerHP},setHP:function(v){playerHP=v;showHP()},getState:function(){return playerState},setState:function(v){playerState=v;playerDead=v!=='alive'},getScore:function(){return[blueScore,redScore]},showTracer:showTracer,gunSound:gunSound,getPose:function(){return{pitch:pitch,jumpY:jumpY,crouchAmt:crouchAmt,peekAmt:peekAmt,scoped:scoped}},spawnNade:function(f,v){let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));mesh.position.set(f.x,f.y,f.z);mesh.castShadow=true;scene.add(mesh);grenades.push({mesh:mesh,vel:new THREE.Vector3(v.x,v.y,v.z),landedAt:0,remote:true});},setScore:function(b,r){blueScore=b;redScore=r;blueScoreEl.innerText=b;redScoreEl.innerText=r;}};
+window.VF={scene:scene,player:player,body:body,bots:bots,tex:tex,damageBot:damageBot,damagePlayer:damagePlayer,showHP:showHP,resetRound:resetRound,checkRound:checkRound,tYaw:function(){return yaw},setYaw:function(v){yaw=v;faceYaw=v},getHP:function(){return playerHP},setHP:function(v){playerHP=v;showHP()},getState:function(){return playerState},setState:function(v){playerState=v;playerDead=v!=='alive'},getScore:function(){return[blueScore,redScore]},showTracer:showTracer,gunSound:gunSound,getPose:function(){return{pitch:pitch,jumpY:jumpY,crouchAmt:crouchAmt,peekAmt:peekAmt,scoped:scoped}},spawnNade:function(f,v){let mesh=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),new THREE.MeshStandardMaterial({color:0x3d4a2e,roughness:.7}));mesh.position.set(f.x,f.y,f.z);mesh.castShadow=true;scene.add(mesh);grenades.push({mesh:mesh,vel:new THREE.Vector3(v.x,v.y,v.z),landedAt:0,remote:true});},setScore:function(b,r){blueScore=b;redScore=r;blueScoreEl.innerText=b;redScoreEl.innerText=r;}};
 let clock=new THREE.Clock();
 let frame=0,timeSum=0,timeCount=0;
 function animate(){requestAnimationFrame(animate);
