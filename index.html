@@ -282,12 +282,11 @@ function botObj(group,parts,name,team){
 return{group:group,parts:parts,name:name,team:team,hp:100,state:'alive',sx:group.position.x,sz:group.position.z,syaw:group.rotation.y,phase:Math.random()*6,strafe:1,strafeT:0,nextShot:0,react:0,ammo:30,reloadUntil:0,los:false,losT:Math.random()*.12,stuckT:0,stuckSide:1,reviveProg:0,beingRevived:false,nadeCd:6+Math.random()*6,retreat:0}}
 bots=[botObj(mate,mateS.parts,'Teammate','blue'),botObj(enemy,enemySoldier.parts,'Enemy 1','red'),botObj(enemy2,enemy2S.parts,'Enemy 2','red')];
 }// ===== GRAPHICS UPGRADE =====
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));
+renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.toneMappingExposure=1.12;
 scene.fog=new THREE.Fog(0xbcd9f2,70,220);
-sun.intensity=1.25;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(256,256);
 sun.shadow.bias=-0.0004;
 if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
 scene.traverse(function(o){
