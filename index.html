@@ -438,7 +438,10 @@ killFeed.innerHTML='You ['+how+'] Enemy 💀<br><small>Enemy eliminated +100</sm
 }
 function checkRound(){
 if(!botsMode||roundOver)return;
-let redDown=bots.filter(b=>b.team==='red').every(b=>b.state!=='alive');
+let red=bots.filter(b=>b.team==='red'&&b.state!=='empty');
+let redDown=red.length>0&&red.every(b=>b.state!=='alive')&&red.some(b=>b.state==='finished');
+let mate=bots[0];
+let blueDown=(playerState==='finished'&&mate.state!=='alive')||(playerState==='knocked'&&(mate.state==='knocked'||mate.state==='finished'));
 let mate=bots[0];
 let blueDown=playerState!=='alive'&&mate.state!=='alive';
 if(redDown){
